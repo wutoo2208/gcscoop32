@@ -18,10 +18,17 @@
 
 /* Set to 1 only after validating the full autonomous mission. */
 #ifndef ENABLE_MISSION_AFTER_STARTUP
-#define ENABLE_MISSION_AFTER_STARTUP 0
+#define ENABLE_MISSION_AFTER_STARTUP 1
 #endif
 #ifndef ENABLE_CHASSIS_ROUTE_TEST
 #define ENABLE_CHASSIS_ROUTE_TEST 0
+#endif
+#ifndef ENABLE_NAV2027_PIPELINE
+#define ENABLE_NAV2027_PIPELINE 0
+#endif
+
+#if ENABLE_NAV2027_PIPELINE
+#include "nav_mission_runner.h"
 #endif
 
 //x减物块右移（从外侧往内看）//y+物块往地图内侧走
@@ -141,7 +148,18 @@ static uint8_t chassis_route_test_run(void)
  */
 int main(void)
 {
-#if ENABLE_CHASSIS_ROUTE_TEST
+#if ENABLE_NAV2027_PIPELINE
+    delay_init(168);
+    board_init();
+    LED_Init();
+    Timer6_Init();
+    uart6_init(9600);
+    Serial_Init();
+    nav_mission_bench_main();
+    while (1)
+    {
+    }
+#elif ENABLE_CHASSIS_ROUTE_TEST
     delay_init(168);
     board_init();
     LED_Init();
@@ -223,13 +241,14 @@ int main(void)
 	dianji_move_flag = 1;//使能电机的运动
 	TIM_SetCompare1(TIM3,0);  //关闭补光灯
 //**************************测试代码***************************//
-	while(swith_out() == 1){		
+	/*while(swith_out() == 1){		
 		LED_Toggle2();
 		delay_ms1(50);
 	}//树莓派已经准备好，按下开关即可启动
 	move_all(-120.0f,1000,200   ,0,2000,200   ,278.0f,13);
 	set_zhuashou_kai();
 	jixie_reset();
+	*/
 #if ENABLE_MISSION_AFTER_STARTUP
 //*************************第一轮*************************//
 	while(1){

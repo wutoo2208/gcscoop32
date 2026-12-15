@@ -14,7 +14,6 @@ void uart6_init(uint32_t bound)
 {  	 
 	GPIO_InitTypeDef GPIO_InitStructure;
 	USART_InitTypeDef USART_InitStructure;
-	NVIC_InitTypeDef NVIC_InitStructure;
 
 	// 使能GPIOC时钟和USART6时钟
 	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);	  // 使能GPIO时钟
@@ -32,13 +31,6 @@ void uart6_init(uint32_t bound)
 	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;              // 上拉
 	GPIO_Init(GPIOC, &GPIO_InitStructure);  		          // 初始化
 	
-	// 配置USART6中断优先级
-	NVIC_InitStructure.NVIC_IRQChannel = USART6_IRQn;
-	NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1; // 抢占优先级
-	NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;        // 子优先级
-	NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;           // IRQ通道使能
-	NVIC_Init(&NVIC_InitStructure);	
-	
 	// 初始化USART6
 	USART_InitStructure.USART_BaudRate = bound;               // 串口波特率
 	USART_InitStructure.USART_WordLength = USART_WordLength_8b; // 字长为8位数据格式
@@ -48,8 +40,6 @@ void uart6_init(uint32_t bound)
 	USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx; // 收发模式
 	USART_Init(USART6, &USART_InitStructure);                 // 初始化USART6
 	
-	// 使能USART6接收中断
-	USART_ITConfig(USART6, USART_IT_RXNE, ENABLE);            // 开启接收中断
 	USART_Cmd(USART6, ENABLE);                                // 使能USART6
 }
 
@@ -90,3 +80,13 @@ void HMISendb(uint8_t k)
 	 } 
 } 
 
+/* Defensive handler so unexpected USART6 IRQs cannot trap the CPU in Default_Handler. */
+void USART6_IRQHandler(void)
+{
+	if ((USART_GetITStatus(USART6, USART_IT_RXNE) != RESET) ||
+		(USART_GetFlagStatus(USART6, USART_FLAG_ORE) != RESET))
+	{
+		(void)USART_ReceiveData(USART6);
+		USART_ClearITPendingBit(USART6, USART_IT_RXNE);
+	}
+}

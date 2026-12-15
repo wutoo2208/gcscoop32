@@ -29,6 +29,7 @@ void Serial_Init(void)
 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;              // 设置为复用功能
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;         // 速度选择50MHz
 	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;            // 推挽输出
+	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;              // 上拉，避免未初始化结构体字段
 	GPIO_Init(GPIOA, &GPIO_InitStructure);                    // 初始化PA9
 
 	/* 配置PA10为USART1的RX (上拉输入) */
@@ -175,11 +176,18 @@ void USART1_IRQHandler(void)
 		/*当前状态为1，接收数据包数据*/
 		else if (RxState == 1)
 		{
-			Serial_RxPacket[pRxPacket] = RxData;	//将数据存入数据包数组的指定位置
-			pRxPacket ++;				//数据包的位置自增
-			if (pRxPacket >= 9)			//如果收够9个数据
+			if (RxData == 0xFF)			//收到新包头则立即重新同步
 			{
-				RxState = 2;			//置下一个状态
+				pRxPacket = 0;
+			}
+			else
+			{
+				Serial_RxPacket[pRxPacket] = RxData;	//将数据存入数据包数组的指定位置
+				pRxPacket ++;				//数据包的位置自增
+				if (pRxPacket >= 9)			//如果收够9个数据
+				{
+					RxState = 2;			//置下一个状态
+				}
 			}
 		}
 		/*当前状态为2，接收数据包包尾*/
@@ -190,8 +198,29 @@ void USART1_IRQHandler(void)
 				RxState = 0;			//状态归0
 				Serial_RxFlag = 1;		//接收数据包标志位置1，成功接收一个数据包
 			}
+			else if (RxData == 0xFF)	//包尾异常但新包头到达，立即重同步
+			{
+				RxState = 1;
+				pRxPacket = 0;
+			}
+			else						//包尾异常，复位状态机防止永久锁死
+			{
+				RxState = 0;
+				pRxPacket = 0;
+			}
+		}
+		else
+		{
+			RxState = 0;
+			pRxPacket = 0;
 		}
 		USART_ClearITPendingBit(USART1, USART_IT_RXNE);		//清除标志位
+	}
+	else if (USART_GetFlagStatus(USART1, USART_FLAG_ORE) != RESET)
+	{
+		(void)USART_ReceiveData(USART1);
+		RxState = 0;
+		pRxPacket = 0;
 	}
 }
 

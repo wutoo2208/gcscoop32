@@ -1,5 +1,7 @@
 # Keil build outputs
 /OBJ/ChassisRouteTest/
+/OBJ/Nav2027Bench/
+/OBJ/*.log
 /OBJ/*.o
 /OBJ/*.d
 /OBJ/*.crf
