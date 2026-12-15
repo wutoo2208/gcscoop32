@@ -88,7 +88,7 @@ static void test_odom1_v2_and_transform(void)
     ack[14] = (uint8_t)((ack_crc >> 8) & 0xFFU);
     ack[15] = 0xA5U;
     odom_parser_feed_bytes(&parser, ack, sizeof(ack), 100U);
-    assert(parser.last_ack.received == 1U && parser.last_ack.seq == 0x1234U);
+    assert(parser.last_ack.received && parser.last_ack.seq == 0x1234U);
     assert(parser.last_ack.cmd_id == ODOM1_CMD_SEND_TIME_MS && parser.last_ack.status == 0U);
     assert(parser.last_ack.value == 20U);
 
@@ -103,13 +103,13 @@ static void test_odom1_v2_and_transform(void)
         odom_parser_feed_bytes(&parser, prefix, 3U, 110U);
     }
     odom_parser_feed_bytes(&parser, bad_frame, 38U, 115U);
-    assert(parser.has_raw == 0U && parser.bad_frames > 0U);
+    assert(!parser.has_raw && parser.bad_frames > 0U);
     odom_parser_feed_bytes(&parser, frame, 38U, 120U);
-    assert(parser.has_raw == 1U);
+    assert(parser.has_raw);
 
     /* 对齐到 2 号启停区 (150, 2250, 90deg) */
-    assert(odom_align_pose(&parser, 150.0f, 2250.0f, 90.0f) == 1U);
-    assert(odom_get_pose(&parser, 120U, 250U, &pose) == 1U);
+    assert(odom_align_pose(&parser, 150.0f, 2250.0f, 90.0f));
+    assert(odom_get_pose(&parser, 120U, 250U, &pose));
     assert(fabsf(pose.x_mm - 150.0f) < 0.01f && fabsf(pose.y_mm - 2250.0f) < 0.01f);
     assert(fabsf(pose.yaw_deg - 90.0f) < 0.01f);
 
@@ -122,7 +122,7 @@ static void test_odom1_v2_and_transform(void)
      *   raw_y = +300*cos(30) = +259.8076, raw_x = -300*sin(30) = -150.0! */
     build_v2_telemetry(2U, 100.0f - 150.0f, 200.0f + 259.8076f, 30.0f, 0.0f, 120.0f, frame);
     odom_parser_feed_bytes(&parser, frame, 38U, 140U);
-    assert(odom_get_pose(&parser, 140U, 250U, &pose) == 1U);
+    assert(odom_get_pose(&parser, 140U, 250U, &pose));
     /* 应该沿 map 90° (X-方向) 精确走 -300mm -> x = 150 - 300 = -150, y = 2250 */
     assert(fabsf(pose.x_mm - (-150.0f)) < 0.1f);
     assert(fabsf(pose.y_mm - 2250.0f) < 0.1f);
@@ -140,7 +140,7 @@ static void test_odom1_v2_and_transform(void)
     }
 
     /* 超时检查 */
-    assert(odom_get_pose(&parser, 500U, 250U, &pose) == 0U);
+    assert(!odom_get_pose(&parser, 500U, 250U, &pose));
 }
 
 static void test_ops_legacy(void)
@@ -156,16 +156,16 @@ static void test_ops_legacy(void)
 
     build_ops_frame(nan_val, 10.0f, 20.0f, 0.0f, frame);
     odom_parser_feed_bytes(&parser, frame, sizeof(frame), 20U);
-    assert(parser.has_raw == 0U && parser.bad_frames > 0U);
+    assert(!parser.has_raw && parser.bad_frames > 0U);
 
     build_ops_frame(0.0f, 50.0f, -30.0f, 15.0f, frame);
     odom_parser_feed_bytes(&parser, frame, sizeof(frame), 30U);
-    assert(parser.has_raw == 1U);
-    assert(odom_align_pose(&parser, 150.0f, 150.0f, 0.0f) == 1U);
+    assert(parser.has_raw);
+    assert(odom_align_pose(&parser, 150.0f, 150.0f, 0.0f));
 
     build_ops_frame(-90.0f, 150.0f, 70.0f, -12.5f, frame);
     odom_parser_feed_bytes(&parser, frame, sizeof(frame), 50U);
-    assert(odom_get_pose(&parser, 50U, 250U, &pose) == 1U);
+    assert(odom_get_pose(&parser, 50U, 250U, &pose));
     assert(fabsf(pose.x_mm - 50.0f) < 0.05f);   /* d_left=+100 => -100 on map X */
     assert(fabsf(pose.y_mm - 250.0f) < 0.05f);  /* d_fwd=+100  => +100 on map Y */
     assert(fabsf(pose.yaw_deg - (-90.0f)) < 0.05f);
@@ -183,7 +183,7 @@ static void test_task2027_exhaustive(void)
     uint32_t tested = 0U;
 
     /* 1. 规格书示例 "452+321+254+312\r\n" */
-    assert(task2027_parse_qr_string("452+321+254+312\r\n", &m) == 1U);
+    assert(task2027_parse_qr_string("452+321+254+312\r\n", &m));
     assert(m.raw_batch1[0] == 4U && m.raw_batch1[1] == 5U && m.raw_batch1[2] == 2U);
     assert(m.storage_batch2_rings[0] == 1U && m.storage_batch2_rings[1] == 2U && m.storage_batch2_rings[2] == 3U);
     assert(strcmp(m.code_text, "452+321+254+312") == 0);
@@ -191,9 +191,9 @@ static void test_task2027_exhaustive(void)
     assert(strcmp(hmi_buf, "t0.txt=\"452+321+\\r254+312\"") == 0);
     assert(task2027_format_hmi_task_code(&m, "t0.txt", hmi_buf, 10U) == -1);
 
-    task2027_record_grab(&m, 1U);
-    task2027_record_grab(&m, 0U);
-    task2027_record_place(&m, 1U);
+    task2027_record_grab(&m, true);
+    task2027_record_grab(&m, false);
+    task2027_record_place(&m, true);
     assert(task2027_format_hmi_summary(&m, "t1.txt", hmi_buf, sizeof(hmi_buf)) > 0);
     assert(strcmp(hmi_buf, "t1.txt=\"GRAB:1/2\\rPLACE:1/1\"") == 0);
 
@@ -218,7 +218,7 @@ static void test_task2027_exhaustive(void)
                                                batch1[perms[p2][1]] * 10U +
                                                batch1[perms[p2][2]]);
                         groups[3] = 123U;
-                        assert(task2027_parse_groups(groups, &m) == 1U);
+                        assert(task2027_parse_groups(groups, &m));
                         for (s2 = 0U; s2 < 3U; ++s2) {
                             uint8_t tgt_ring = m.storage_batch2_rings[s2];
                             assert(m.storage_ring_color[tgt_ring - 1U] == m.raw_batch2[s2]);
@@ -232,12 +232,12 @@ static void test_task2027_exhaustive(void)
     assert(tested == 4320U);
 
     /* 3. 非法输入拒收 */
-    assert(task2027_parse_qr_string("452+321", &m) == 0U);
-    assert(task2027_parse_qr_string("452+324+254+312", &m) == 0U); /* 环号>3 */
-    assert(task2027_parse_qr_string("452+321+251+312", &m) == 0U); /* 两批颜色集合不一致 */
-    assert(task2027_parse_qr_string("442+321+244+312", &m) == 0U); /* 同组颜色重复 */
-    assert(task2027_parse_qr_string("452-321+254+312", &m) == 0U);
-    assert(task2027_parse_qr_string(NULL, &m) == 0U);
+    assert(!task2027_parse_qr_string("452+321", &m));
+    assert(!task2027_parse_qr_string("452+324+254+312", &m)); /* 环号>3 */
+    assert(!task2027_parse_qr_string("452+321+251+312", &m)); /* 两批颜色集合不一致 */
+    assert(!task2027_parse_qr_string("442+321+244+312", &m)); /* 同组颜色重复 */
+    assert(!task2027_parse_qr_string("452-321+254+312", &m));
+    assert(!task2027_parse_qr_string(NULL, &m));
 
     printf("PASS test_odom_and_task2027: Odom1_lite V2 + OPS-9 + 2D align + %u stacking combinations verified.\n",
            (unsigned)tested);

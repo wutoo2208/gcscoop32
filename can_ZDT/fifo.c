@@ -1,20 +1,20 @@
 #include "fifo.h"
 
 /**********************************************************
-***	Emm_V5.0²½½ø±Õ»·¿ØÖÆÀı³Ì
-***	±àĞ´×÷Õß£ºZHANGDATOU
-***	¼¼ÊõÖ§³Ö£ºÕÅ´óÍ·±Õ»·ËÅ·ş
-***	ÌÔ±¦µêÆÌ£ºhttps://zhangdatou.taobao.com
-***	CSDN²©¿Í£ºhttp s://blog.csdn.net/zhangdatou666
-***	qq½»Á÷Èº£º262438510
+***	Emm_V5.0æ­¥è¿›é—­ç¯æ§åˆ¶ä¾‹ç¨‹
+***	ç¼–å†™ä½œè€…ï¼šZHANGDATOU
+***	æŠ€æœ¯æ”¯æŒï¼šå¼ å¤§å¤´é—­ç¯ä¼ºæœ
+***	æ·˜å®åº—é“ºï¼šhttps://zhangdatou.taobao.com
+***	CSDNåšå®¢ï¼šhttp s://blog.csdn.net/zhangdatou666
+***	qqäº¤æµç¾¤ï¼š262438510
 **********************************************************/
 
 __IO FIFO_t rxFIFO = {0};
 
 /**
-	* @brief   ³õÊ¼»¯¶ÓÁĞ
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   åˆå§‹åŒ–é˜Ÿåˆ—
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void initQueue(void)
 {
@@ -23,9 +23,9 @@ void initQueue(void)
 }
 
 /**
-	* @brief   Èë¶Ó
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   å…¥é˜Ÿ
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void fifo_enQueue(uint16_t data)
 {
@@ -40,9 +40,9 @@ void fifo_enQueue(uint16_t data)
 }
 
 /**
-	* @brief   ³ö¶Ó
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   å‡ºé˜Ÿ
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 uint16_t fifo_deQueue(void)
 {
@@ -61,9 +61,9 @@ uint16_t fifo_deQueue(void)
 }
 
 /**
-	* @brief   ÅĞ¶Ï¿Õ¶ÓÁĞ
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   åˆ¤æ–­ç©ºé˜Ÿåˆ—
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 bool fifo_isEmpty(void)
 {
@@ -76,9 +76,9 @@ bool fifo_isEmpty(void)
 }
 
 /**
-	* @brief   ¼ÆËã¶ÓÁĞ³¤¶È
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   è®¡ç®—é˜Ÿåˆ—é•¿åº¦
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 uint16_t fifo_queueLength(void)
 {

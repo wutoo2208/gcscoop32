@@ -1,20 +1,20 @@
 #include "stm32f4xx.h"                  // Device header
 
-/** @brief ½« PC9 ÅäÖÃÎª´øÉÏÀ­µÄ¿ª¹ØÁ¿ÊäÈë¡£ */
+/** @brief å°† PC9 é…ç½®ä¸ºå¸¦ä¸Šæ‹‰çš„å¼€å…³é‡è¾“å…¥ã€‚ */
 void Swith_Init(void)
 {
-	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);			//¿ªÆôGPIOCµÄÊ±ÖÓ
+	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);			//å¼€å¯GPIOCçš„æ—¶é’Ÿ
 	
-	/*GPIO³õÊ¼»¯*/
+	/*GPIOåˆå§‹åŒ–*/
 	GPIO_InitTypeDef GPIO_InitStructure;
 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IN;					
-	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_9;	        //ÅäÖÃPC9
+	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_9;	        //é…ç½®PC9
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
 	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;
-	GPIO_Init(GPIOC, &GPIO_InitStructure);							//³õÊ¼»¯GPIOC
+	GPIO_Init(GPIOC, &GPIO_InitStructure);							//åˆå§‹åŒ–GPIOC
 }
 
-/** @brief ¶ÁÈ¡ PC9 Ô­Ê¼µçÆ½£»·µ»Ø 1 ±íÊ¾¸ßµçÆ½£¬·µ»Ø 0 ±íÊ¾µÍµçÆ½¡£ */
+/** @brief è¯»å– PC9 åŸå§‹ç”µå¹³ï¼›è¿”å› 1 è¡¨ç¤ºé«˜ç”µå¹³ï¼Œè¿”å› 0 è¡¨ç¤ºä½ç”µå¹³ã€‚ */
 uint8_t swith_out(void)
 {   
    return GPIO_ReadInputDataBit(GPIOC, GPIO_Pin_9);

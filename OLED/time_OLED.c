@@ -2,30 +2,30 @@
 
 void Timer5_Init(void)
 {
-    /*¿ªÆôÊ±ÖÓ*/
+    /*å¼€å¯æ—¶é’Ÿ*/
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM5, ENABLE);          
 
-    /*Ê±»ùµ¥Ôª³õÊ¼»¯*/
-    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;              // ¶¨Òå½á¹¹Ìå±äÁ¿
-    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;    // Ê±ÖÓ·ÖÆµ£¬Ñ¡Ôñ²»·ÖÆµ
-    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // ¼ÆÊıÆ÷Ä£Ê½£¬Ñ¡ÔñÏòÉÏ¼ÆÊı
-    TIM_TimeBaseInitStructure.TIM_Period = 50000 - 1;                // ¼ÆÊıÖÜÆÚ£¬¼´ ARR µÄÖµ
-    TIM_TimeBaseInitStructure.TIM_Prescaler = 840 - 1;              // Ô¤·ÖÆµÆ÷£¬¼´ PSC µÄÖµ
-    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // ÖØ¸´¼ÆÊıÆ÷
-    TIM_TimeBaseInit(TIM5, &TIM_TimeBaseInitStructure);             // ÅäÖÃ TIM5 µÄÊ±»ùµ¥Ôª
+    /*æ—¶åŸºå•å…ƒåˆå§‹åŒ–*/
+    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;              // å®šä¹‰ç»“æ„ä½“å˜é‡
+    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;    // æ—¶é’Ÿåˆ†é¢‘ï¼Œé€‰æ‹©ä¸åˆ†é¢‘
+    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // è®¡æ•°å™¨æ¨¡å¼ï¼Œé€‰æ‹©å‘ä¸Šè®¡æ•°
+    TIM_TimeBaseInitStructure.TIM_Period = 50000 - 1;                // è®¡æ•°å‘¨æœŸï¼Œå³ ARR çš„å€¼
+    TIM_TimeBaseInitStructure.TIM_Prescaler = 840 - 1;              // é¢„åˆ†é¢‘å™¨ï¼Œå³ PSC çš„å€¼
+    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // é‡å¤è®¡æ•°å™¨
+    TIM_TimeBaseInit(TIM5, &TIM_TimeBaseInitStructure);             // é…ç½® TIM5 çš„æ—¶åŸºå•å…ƒ
 	
-	  /*ÖĞ¶ÏÊä³öÅäÖÃ*/
-    TIM_ClearFlag(TIM5, TIM_FLAG_Update);                            // Çå³ı¶¨Ê±Æ÷¸üĞÂ±êÖ¾Î»
-    TIM_ITConfig(TIM5, TIM_IT_Update, ENABLE);                      // ¿ªÆô TIM5 µÄ¸üĞÂÖĞ¶Ï
+	  /*ä¸­æ–­è¾“å‡ºé…ç½®*/
+    TIM_ClearFlag(TIM5, TIM_FLAG_Update);                            // æ¸…é™¤å®šæ—¶å™¨æ›´æ–°æ ‡å¿—ä½
+    TIM_ITConfig(TIM5, TIM_IT_Update, ENABLE);                      // å¼€å¯ TIM5 çš„æ›´æ–°ä¸­æ–­
     
-    /*NVICÖĞ¶Ï·Ö×é*/
-    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);                 // ÅäÖÃ NVIC Îª·Ö×é2
+    /*NVICä¸­æ–­åˆ†ç»„*/
+    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);                 // é…ç½® NVIC ä¸ºåˆ†ç»„2
     
-    /*NVICÅäÖÃ*/
-    NVIC_InitTypeDef NVIC_InitStructure;                             // ¶¨Òå½á¹¹Ìå±äÁ¿
-    NVIC_InitStructure.NVIC_IRQChannel = TIM5_IRQn;                 // Ñ¡ÔñÅäÖÃ NVIC µÄ TIM5 Ïß
-    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;                 // Ö¸¶¨ NVIC ÏßÂ·Ê¹ÄÜ
-    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 3;       // Ö¸¶¨ NVIC ÏßÂ·µÄÇÀÕ¼ÓÅÏÈ¼¶Îª 0
-    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;              // Ö¸¶¨ NVIC ÏßÂ·µÄÏìÓ¦ÓÅÏÈ¼¶Îª 0
+    /*NVICé…ç½®*/
+    NVIC_InitTypeDef NVIC_InitStructure;                             // å®šä¹‰ç»“æ„ä½“å˜é‡
+    NVIC_InitStructure.NVIC_IRQChannel = TIM5_IRQn;                 // é€‰æ‹©é…ç½® NVIC çš„ TIM5 çº¿
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;                 // æŒ‡å®š NVIC çº¿è·¯ä½¿èƒ½
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 3;       // æŒ‡å®š NVIC çº¿è·¯çš„æŠ¢å ä¼˜å…ˆçº§ä¸º 0
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;              // æŒ‡å®š NVIC çº¿è·¯çš„å“åº”ä¼˜å…ˆçº§ä¸º 0
     NVIC_Init(&NVIC_InitStructure);                                            
 }

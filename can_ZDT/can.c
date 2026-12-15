@@ -1,12 +1,12 @@
 #include "can.h"
 
 /**********************************************************
-***	ZDT_X57²½½ø±Õ»·¿ØÖÆÀı³Ì
-***	±àĞ´×÷Õß£ºZHANGDATOU
-***	¼¼ÊõÖ§³Ö£ºÕÅ´óÍ·±Õ»·ËÅ·ş
-***	ÌÔ±¦µêÆÌ£ºhttps://zhangdatou.taobao.com
-***	CSDN²©¿Í£ºhttp s://blog.csdn.net/zhangdatou666
-***	qq½»Á÷Èº£º262438510
+***	ZDT_X57æ­¥è¿›é—­ç¯æ§åˆ¶ä¾‹ç¨‹
+***	ç¼–å†™ä½œè€…ï¼šZHANGDATOU
+***	æŠ€æœ¯æ”¯æŒï¼šå¼ å¤§å¤´é—­ç¯ä¼ºæœ
+***	æ·˜å®åº—é“ºï¼šhttps://zhangdatou.taobao.com
+***	CSDNåšå®¢ï¼šhttp s://blog.csdn.net/zhangdatou666
+***	qqäº¤æµç¾¤ï¼š262438510
 **********************************************************/
 
 uint8_t can_RxFlag = 0;
@@ -15,13 +15,13 @@ uint8_t test4 = 0;
 __IO CAN_t can = {0};
 
 /**
-	* @brief   CAN1_RX0½ÓÊÕÖĞ¶Ï
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   CAN1_RX0æ¥æ”¶ä¸­æ–­
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void CAN1_RX0_IRQHandler (void)
 {
-	// ½ÓÊÕÒ»°üÊı¾İ
+	// æ¥æ”¶ä¸€åŒ…æ•°æ®
 	CAN_Receive(CAN1, CAN_FIFO0, (CanRxMsg *)(&can.CAN_RxMsg));
 
 //	if(can.CAN_RxMsg.Data[1] == 0x9F && can.CAN_RxMsg.ExtId == 0x00000200){
@@ -29,62 +29,62 @@ void CAN1_RX0_IRQHandler (void)
 //		can_RxFlag = 1;
 //	}
 
-	// Ò»Ö¡Êı¾İ½ÓÊÕÍê³É£¬ÖÃÎ»Ö¡±êÖ¾Î»
+	// ä¸€å¸§æ•°æ®æ¥æ”¶å®Œæˆï¼Œç½®ä½å¸§æ ‡å¿—ä½
 	can.rxFrameFlag = true;
-	// Çå³ıÖĞ¶Ï¹ÒÆğ±êÖ¾Î»
+	// æ¸…é™¤ä¸­æ–­æŒ‚èµ·æ ‡å¿—ä½
 	CAN_ClearITPendingBit(CAN1, CAN_IT_FMP0);
 }
 
 /**
-	* @brief   CAN·¢ËÍ¶à¸ö×Ö½Ú
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   CANå‘é€å¤šä¸ªå­—èŠ‚
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void can_SendCmd(__IO uint8_t *cmd, uint8_t len)
 {
 	__IO uint8_t i = 0, j = 0, k = 0, l = 0, packNum = 0;
 
-	// ³ıÈ¥IDµØÖ·ºÍ¹¦ÄÜÂëºóµÄÊı¾İ³¤¶È
+	// é™¤å»IDåœ°å€å’ŒåŠŸèƒ½ç åçš„æ•°æ®é•¿åº¦
 	j = len - 2;
 
-	// ·¢ËÍÊı¾İ
+	// å‘é€æ•°æ®
 	while(i < j)
 	{
-		// Êı¾İ¸öÊı
+		// æ•°æ®ä¸ªæ•°
 		k = j - i;
 
-		// Ìî³ä»º´æ
+		// å¡«å……ç¼“å­˜
 		can.CAN_TxMsg.StdId = 0x00;
 		can.CAN_TxMsg.ExtId = ((uint32_t)cmd[0] << 8) | (uint32_t)packNum;
 		can.CAN_TxMsg.Data[0] = cmd[1];
 		can.CAN_TxMsg.IDE = CAN_Id_Extended;
 		can.CAN_TxMsg.RTR = CAN_RTR_Data;
 
-		// Ğ¡ÓÚ8×Ö½ÚÃüÁî
+		// å°äº8å­—èŠ‚å‘½ä»¤
 		if(k < 8)
 		{
 			for(l=0; l < k; l++,i++) { can.CAN_TxMsg.Data[l + 1] = cmd[i + 2]; } can.CAN_TxMsg.DLC = k + 1;
 		}
-		// ´óÓÚ8×Ö½ÚÃüÁî£¬·Ö°ü·¢ËÍ£¬Ã¿°üÊı¾İ×î¶à·¢ËÍ8¸ö×Ö½Ú
+		// å¤§äº8å­—èŠ‚å‘½ä»¤ï¼Œåˆ†åŒ…å‘é€ï¼Œæ¯åŒ…æ•°æ®æœ€å¤šå‘é€8ä¸ªå­—èŠ‚
 		else
 		{
 			for(l=0; l < 7; l++,i++) { can.CAN_TxMsg.Data[l + 1] = cmd[i + 2]; } can.CAN_TxMsg.DLC = 8;
 		}
 
-		// ·¢ËÍÊı¾İ
+		// å‘é€æ•°æ®
 		CAN_Transmit(CAN1, (CanTxMsg *)(&can.CAN_TxMsg));
 
-		// ¼ÇÂ¼·¢ËÍµÄµÚ¼¸°üµÄÊı¾İ
+		// è®°å½•å‘é€çš„ç¬¬å‡ åŒ…çš„æ•°æ®
 		++packNum;
 	}
 }
 
 uint8_t can_GetRxFlag(void)
 {
-	if (can_RxFlag == 1)			//Èç¹û±êÖ¾Î»Îª1
+	if (can_RxFlag == 1)			//å¦‚æœæ ‡å¿—ä½ä¸º1
 	{
 		can_RxFlag = 0;
-		return 1;					//Ôò·µ»Ø1£¬²¢×Ô¶¯ÇåÁã±êÖ¾Î»
+		return 1;					//åˆ™è¿”å›1ï¼Œå¹¶è‡ªåŠ¨æ¸…é›¶æ ‡å¿—ä½
 	}
-	return 0;						//Èç¹û±êÖ¾Î»Îª0£¬Ôò·µ»Ø0
+	return 0;						//å¦‚æœæ ‡å¿—ä½ä¸º0ï¼Œåˆ™è¿”å›0
 }

@@ -8,10 +8,10 @@
 
 typedef struct
 {
-   	float kp, ki, kd; //Èı¸öÏµÊı
-    float error, lastError; //Îó²î¡¢ÉÏ´ÎÎó²î
-    float integral, maxIntegral; //»ı·Ö¡¢»ı·ÖÏŞ·ù
-    float output, maxOutput; //Êä³ö¡¢Êä³öÏŞ·ù
+   	float kp, ki, kd; //ä¸‰ä¸ªç³»æ•°
+    float error, lastError; //è¯¯å·®ã€ä¸Šæ¬¡è¯¯å·®
+    float integral, maxIntegral; //ç§¯åˆ†ã€ç§¯åˆ†é™å¹…
+    float output, maxOutput; //è¾“å‡ºã€è¾“å‡ºé™å¹…
 }PID;
 
 extern volatile int flag;
@@ -19,24 +19,24 @@ extern PID mypid;
 extern uint8_t dianji_move_flag;
 extern uint8_t PID_control_flag;
 extern float fAcc[3], fGyro[3], fAngle[3];
-/** @brief ÉèÖÃµ×ÅÌÔË¶¯·ÖÁ¿¡¢¿ØÖÆÊ±³¤£¨ms£©ºÍÄ¿±êº½Ïò½Ç£¬¹©¶¨Ê± PID ÈÎÎñÊ¹ÓÃ¡£ */
+/** @brief è®¾ç½®åº•ç›˜è¿åŠ¨åˆ†é‡ã€æ§åˆ¶æ—¶é•¿ï¼ˆmsï¼‰å’Œç›®æ ‡èˆªå‘è§’ï¼Œä¾›å®šæ—¶ PID ä»»åŠ¡ä½¿ç”¨ã€‚ */
 void PID_DIL(int v_x,int v_y,int w,uint32_t time,int target);
 
-/** @brief ³õÊ¼»¯ PID Ä¬ÈÏ²ÎÊıºÍ TIM4 ¿ØÖÆ¶¨Ê±Æ÷¡£ */
+/** @brief åˆå§‹åŒ– PID é»˜è®¤å‚æ•°å’Œ TIM4 æ§åˆ¶å®šæ—¶å™¨ã€‚ */
 void PIDInit(void);
 /**
- * @brief °´¸ø¶¨Ä¿±êÖ´ĞĞ×èÈûÊ½ PID µ×ÅÌÔË¶¯¡£
- * @param time ¿ØÖÆÊ±³¤£¬µ¥Î» ms£»@p target ÎªÄ¿±êº½Ïò½Ç£»@p pid_choose Ñ¡Ôñ PID ²ÎÊı×é¡£
- * @return µ±Ç°ÊµÏÖÍê³Éºó·µ»Ø 1¡£
- * @note ÄÚ²¿µÈ´ıÍê³É±êÖ¾ÇÒÎŞ³¬Ê±£¬²»¿ÉÔÚÖĞ¶Ï·şÎñ³ÌĞòÖĞµ÷ÓÃ¡£
+ * @brief æŒ‰ç»™å®šç›®æ ‡æ‰§è¡Œé˜»å¡å¼ PID åº•ç›˜è¿åŠ¨ã€‚
+ * @param time æ§åˆ¶æ—¶é•¿ï¼Œå•ä½ msï¼›@p target ä¸ºç›®æ ‡èˆªå‘è§’ï¼›@p pid_choose é€‰æ‹© PID å‚æ•°ç»„ã€‚
+ * @return å½“å‰å®ç°å®Œæˆåè¿”å› 1ã€‚
+ * @note å†…éƒ¨ç­‰å¾…å®Œæˆæ ‡å¿—ä¸”æ— è¶…æ—¶ï¼Œä¸å¯åœ¨ä¸­æ–­æœåŠ¡ç¨‹åºä¸­è°ƒç”¨ã€‚
  */
 uint8_t PID_move(int v_x,int v_y,int w,uint32_t time,float target,int pid_choose);
-//µ¥Î»ÊÇmm
+//å•ä½æ˜¯mm
 void car_move_distance(float x,float y,int a_in,int speed_in);
 /**
- * @brief °´ X/Y Î»ÒÆ£¨mm£©ºÍÄ¿±êº½Ïò½ÇÖ´ĞĞ±Õ»·µ×ÅÌÒÆ¶¯¡£
- * @param angel Ä¿±êº½Ïò½Ç£»@p speed ÎªÔË¶¯ËÙ¶È±ê¶È¡£
- * @note Í¨¹ı PID_move Ö´ĞĞ£¬µ÷ÓÃ»áµÈ´ı¿ØÖÆÈÎÎñÍê³É¡£
+ * @brief æŒ‰ X/Y ä½ç§»ï¼ˆmmï¼‰å’Œç›®æ ‡èˆªå‘è§’æ‰§è¡Œé—­ç¯åº•ç›˜ç§»åŠ¨ã€‚
+ * @param angel ç›®æ ‡èˆªå‘è§’ï¼›@p speed ä¸ºè¿åŠ¨é€Ÿåº¦æ ‡åº¦ã€‚
+ * @note é€šè¿‡ PID_move æ‰§è¡Œï¼Œè°ƒç”¨ä¼šç­‰å¾…æ§åˆ¶ä»»åŠ¡å®Œæˆã€‚
  */
 void PID_car_move_distance(float x,float y,float angel,float speed);
 

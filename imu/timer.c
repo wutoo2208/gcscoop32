@@ -2,41 +2,41 @@
 
 void Timer_Init(void)
 {
-    /*¿ªÆôÊ±ÖÓ*/
-    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);            // ¿ªÆô TIM3 µÄÊ±ÖÓ
-    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);           // ¿ªÆô GPIOA µÄÊ±ÖÓ
+    /*å¼€å¯æ—¶é’Ÿ*/
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM3, ENABLE);            // å¼€å¯ TIM3 çš„æ—¶é’Ÿ
+    RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);           // å¼€å¯ GPIOA çš„æ—¶é’Ÿ
 
-    /*ÅäÖÃ PA6 Îª¸´ÓÃ¹¦ÄÜ*/
+    /*é…ç½® PA6 ä¸ºå¤ç”¨åŠŸèƒ½*/
     GPIO_InitTypeDef GPIO_InitStructure;
-    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6;                       // Ñ¡Ôñ PA6
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;                    // ÉèÖÃÎª¸´ÓÃÄ£Ê½
-    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;              // ÉèÖÃËÙ¶È
-    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;                  // ÉèÖÃÎªÍÆÍìÊä³ö
-    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;                // ²»Ê¹ÄÜÉÏÏÂÀ­
-    GPIO_Init(GPIOA, &GPIO_InitStructure);                           // ³õÊ¼»¯ PA6
+    GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6;                       // é€‰æ‹© PA6
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;                    // è®¾ç½®ä¸ºå¤ç”¨æ¨¡å¼
+    GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;              // è®¾ç½®é€Ÿåº¦
+    GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;                  // è®¾ç½®ä¸ºæ¨æŒ½è¾“å‡º
+    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;                // ä¸ä½¿èƒ½ä¸Šä¸‹æ‹‰
+    GPIO_Init(GPIOA, &GPIO_InitStructure);                           // åˆå§‹åŒ– PA6
 
-    /* ½« PA6 ¸´ÓÃÎª TIM3_CH1 */
+    /* å°† PA6 å¤ç”¨ä¸º TIM3_CH1 */
     GPIO_PinAFConfig(GPIOA, GPIO_PinSource6, GPIO_AF_TIM3);
 
-    /*Ê±»ùµ¥Ôª³õÊ¼»¯*/
-    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;              // ¶¨Òå½á¹¹Ìå±äÁ¿
-    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;    // Ê±ÖÓ·ÖÆµ£¬Ñ¡Ôñ²»·ÖÆµ
-    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // ¼ÆÊıÆ÷Ä£Ê½£¬Ñ¡ÔñÏòÉÏ¼ÆÊı
-    TIM_TimeBaseInitStructure.TIM_Period = 2000 - 1;                // ¼ÆÊıÖÜÆÚ£¬¼´ ARR µÄÖµ
-    TIM_TimeBaseInitStructure.TIM_Prescaler = 84 - 1;              // Ô¤·ÖÆµÆ÷£¬¼´ PSC µÄÖµ
-    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // ÖØ¸´¼ÆÊıÆ÷
-    TIM_TimeBaseInit(TIM3, &TIM_TimeBaseInitStructure);             // ÅäÖÃ TIM3 µÄÊ±»ùµ¥Ôª
+    /*æ—¶åŸºå•å…ƒåˆå§‹åŒ–*/
+    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;              // å®šä¹‰ç»“æ„ä½“å˜é‡
+    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;    // æ—¶é’Ÿåˆ†é¢‘ï¼Œé€‰æ‹©ä¸åˆ†é¢‘
+    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // è®¡æ•°å™¨æ¨¡å¼ï¼Œé€‰æ‹©å‘ä¸Šè®¡æ•°
+    TIM_TimeBaseInitStructure.TIM_Period = 2000 - 1;                // è®¡æ•°å‘¨æœŸï¼Œå³ ARR çš„å€¼
+    TIM_TimeBaseInitStructure.TIM_Prescaler = 84 - 1;              // é¢„åˆ†é¢‘å™¨ï¼Œå³ PSC çš„å€¼
+    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // é‡å¤è®¡æ•°å™¨
+    TIM_TimeBaseInit(TIM3, &TIM_TimeBaseInitStructure);             // é…ç½® TIM3 çš„æ—¶åŸºå•å…ƒ
 
-    /* PWM Êä³öÅäÖÃ */
-    TIM_OCInitTypeDef TIM_OCInitStructure;                           // ¶¨Òå½á¹¹Ìå±äÁ¿
-    TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;               // PWM Ä£Ê½1
-    TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;   // Ê¹ÄÜÊä³ö
-    TIM_OCInitStructure.TIM_Pulse = 0;                             // ÉèÖÃÕ¼¿Õ±È
-    TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;       // Êä³ö¼«ĞÔ
-    TIM_OC1Init(TIM3, &TIM_OCInitStructure);                         // ³õÊ¼»¯ TIM3_CH1
+    /* PWM è¾“å‡ºé…ç½® */
+    TIM_OCInitTypeDef TIM_OCInitStructure;                           // å®šä¹‰ç»“æ„ä½“å˜é‡
+    TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;               // PWM æ¨¡å¼1
+    TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;   // ä½¿èƒ½è¾“å‡º
+    TIM_OCInitStructure.TIM_Pulse = 0;                             // è®¾ç½®å ç©ºæ¯”
+    TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;       // è¾“å‡ºææ€§
+    TIM_OC1Init(TIM3, &TIM_OCInitStructure);                         // åˆå§‹åŒ– TIM3_CH1
 
-    /*TIMÊ¹ÄÜ*/
-    TIM_Cmd(TIM3, ENABLE);                                           // Ê¹ÄÜ TIM3£¬¶¨Ê±Æ÷¿ªÊ¼ÔËĞĞ
-	TIM_SetCompare1(TIM3, 0);		//ÉèÖÃCCR1µÄÖµ£¬¸ÄºôÎüµÆµÄÁÁ¶È
+    /*TIMä½¿èƒ½*/
+    TIM_Cmd(TIM3, ENABLE);                                           // ä½¿èƒ½ TIM3ï¼Œå®šæ—¶å™¨å¼€å§‹è¿è¡Œ
+	TIM_SetCompare1(TIM3, 0);		//è®¾ç½®CCR1çš„å€¼ï¼Œæ”¹å‘¼å¸ç¯çš„äº®åº¦
 }
 

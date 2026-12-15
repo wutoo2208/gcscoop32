@@ -26,7 +26,7 @@ static void QueueImuCommand(uint8_t command);
 static void CmdProcess(uint8_t command);
 static void ShowHelp(void);
 static void AutoScanSensor(void);
-/** @brief ½âÎö´®¿ÚÃüÁî×Ö½Ú£»½ö½ÓÊÜµ¥×Ö½ÚÃüÁîºó¸ú CRLF µÄ¸ñÊ½²¢Èë¶Ó¡£ */
+/** @brief è§£æä¸²å£å‘½ä»¤å­—èŠ‚ï¼›ä»…æ¥å—å•å­—èŠ‚å‘½ä»¤åè·Ÿ CRLF çš„æ ¼å¼å¹¶å…¥é˜Ÿã€‚ */
 static void CopeCmdData(uint8_t data)
 {
     if (s_cmdParserState == 0U)
@@ -70,7 +70,7 @@ static void CopeCmdData(uint8_t data)
     }
 }
 
-/** @brief ÅĞ¶ÏÊäÈë×Ö½ÚÊÇ·ñÊôÓÚ±¾Ä£¿éÖ§³ÖµÄ IMU ÅäÖÃÃüÁî¡£ */
+/** @brief åˆ¤æ–­è¾“å…¥å­—èŠ‚æ˜¯å¦å±äºæœ¬æ¨¡å—æ”¯æŒçš„ IMU é…ç½®å‘½ä»¤ã€‚ */
 static uint8_t IsImuCommand(uint8_t data)
 {
     switch (data)
@@ -109,7 +109,7 @@ void imu_process(void)
     CmdProcess(command);
 }
 
-/** @brief ÔÚÇ°Ì¨Ö´ĞĞÒÑÅÅ¶ÓµÄ IMU Ğ£×¼¡¢²¨ÌØÂÊ¡¢Êä³öÆµÂÊºÍÊı¾İÏîÅäÖÃÃüÁî¡£ */
+/** @brief åœ¨å‰å°æ‰§è¡Œå·²æ’é˜Ÿçš„ IMU æ ¡å‡†ã€æ³¢ç‰¹ç‡ã€è¾“å‡ºé¢‘ç‡å’Œæ•°æ®é¡¹é…ç½®å‘½ä»¤ã€‚ */
 static void CmdProcess(uint8_t command)
 {
     switch (command)
@@ -141,7 +141,7 @@ static void CmdProcess(uint8_t command)
         default: break;
     }
 }
-/** @brief Í¨¹ı USART2 Êä³ö IMU ´®¿ÚÃüÁîÁĞ±í¡£ */
+/** @brief é€šè¿‡ USART2 è¾“å‡º IMU ä¸²å£å‘½ä»¤åˆ—è¡¨ã€‚ */
 static void ShowHelp(void)
 {
     static unsigned char helpText[] =
@@ -158,11 +158,11 @@ static void ShowHelp(void)
 static void SensorUartSend(uint8_t *p_data, uint32_t uiSize);
 static void SensorDataUpdata(uint32_t uiReg, uint32_t uiRegNum);
 static void Delayms(uint16_t ucMs);
-void Usart2Init(unsigned int uiBaud);//º¯ÊıµÄÌáÇ°ÉùÃ÷
+void Usart2Init(unsigned int uiBaud);//å‡½æ•°çš„æå‰å£°æ˜
 
 /**
- * @brief ³õÊ¼»¯ IMU SDK¡¢USART2 ºÍ¶¨Ê±»ù´¡·şÎñ£¬²¢É¨Ãè´«¸ĞÆ÷²¨ÌØÂÊ¡£
- * @note É¨Ãè¹ı³Ì°üº¬ÂÖÑ¯ÓëÑÓÊ±£¬»á×èÈû³õÊ¼»¯Á÷³Ì£»²»¿ÉÔÚÖĞ¶ÏÖĞµ÷ÓÃ¡£
+ * @brief åˆå§‹åŒ– IMU SDKã€USART2 å’Œå®šæ—¶åŸºç¡€æœåŠ¡ï¼Œå¹¶æ‰«æä¼ æ„Ÿå™¨æ³¢ç‰¹ç‡ã€‚
+ * @note æ‰«æè¿‡ç¨‹åŒ…å«è½®è¯¢ä¸å»¶æ—¶ï¼Œä¼šé˜»å¡åˆå§‹åŒ–æµç¨‹ï¼›ä¸å¯åœ¨ä¸­æ–­ä¸­è°ƒç”¨ã€‚
  */
 void imu_init(void)
 { 
@@ -175,7 +175,7 @@ void imu_init(void)
 	AutoScanSensor();
 }
 
-/** @brief ÅäÖÃ USART2 µÄ PD5/PD6 ÊÕ·¢¸´ÓÃºÍ½ÓÊÕÖĞ¶Ï£»uiBaud µ¥Î»Îª bit/s¡£ */
+/** @brief é…ç½® USART2 çš„ PD5/PD6 æ”¶å‘å¤ç”¨å’Œæ¥æ”¶ä¸­æ–­ï¼›uiBaud å•ä½ä¸º bit/sã€‚ */
 void Usart2Init(unsigned int uiBaud)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
@@ -218,8 +218,8 @@ void Usart2Init(unsigned int uiBaud)
     // Enable USART
     USART_Cmd(USART2, ENABLE);
     
-	/*NVICÖĞ¶Ï·Ö×é*/
-	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);			//ÅäÖÃNVICÎª·Ö×é2
+	/*NVICä¸­æ–­åˆ†ç»„*/
+	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);			//é…ç½®NVICä¸ºåˆ†ç»„2
 	
     // NVIC configuration for USART2
     NVIC_InitStructure.NVIC_IRQChannel = USART2_IRQn;
@@ -229,7 +229,7 @@ void Usart2Init(unsigned int uiBaud)
     NVIC_Init(&NVIC_InitStructure);
 }
 
-/** @brief ½ÓÊÕ USART2 ×Ö½Ú²¢½»¸ø WIT Ğ­Òé½âÎöÆ÷¼°ÃüÁîĞĞ½âÎöÆ÷´¦Àí¡£ */
+/** @brief æ¥æ”¶ USART2 å­—èŠ‚å¹¶äº¤ç»™ WIT åè®®è§£æå™¨åŠå‘½ä»¤è¡Œè§£æå™¨å¤„ç†ã€‚ */
 void USART2_IRQHandler(void)
 {
     unsigned char ucTemp;
@@ -242,7 +242,7 @@ void USART2_IRQHandler(void)
     }
 }
 
-/** @brief Í¨¹ı USART2 ÂÖÑ¯·¢ËÍÖ¸¶¨³¤¶ÈÊı¾İ£¬Ö±µ½×îºóÒ»×Ö½Ú·¢ËÍÍê³Éºó·µ»Ø¡£ */
+/** @brief é€šè¿‡ USART2 è½®è¯¢å‘é€æŒ‡å®šé•¿åº¦æ•°æ®ï¼Œç›´åˆ°æœ€åä¸€å­—èŠ‚å‘é€å®Œæˆåè¿”å›ã€‚ */
 void Uart2Send(unsigned char *p_data, unsigned int uiSize)
 {   
     unsigned int i;
@@ -254,19 +254,19 @@ void Uart2Send(unsigned char *p_data, unsigned int uiSize)
     while (USART_GetFlagStatus(USART2, USART_FLAG_TC) == RESET);
 }
 
-/** @brief ½« WIT SDK µÄ·¢ËÍ»Øµ÷ÊÊÅäµ½±¾Ä£¿é USART2 ·¢ËÍº¯Êı¡£ */
+/** @brief å°† WIT SDK çš„å‘é€å›è°ƒé€‚é…åˆ°æœ¬æ¨¡å— USART2 å‘é€å‡½æ•°ã€‚ */
 static void SensorUartSend(uint8_t *p_data, uint32_t uiSize)
 {
 	Uart2Send(p_data, uiSize);
 }
 
-/** @brief ½« WIT SDK µÄºÁÃëÑÓÊ±»Øµ÷×ª½Óµ½¹¤³ÌÑÓÊ±·şÎñ¡£ */
+/** @brief å°† WIT SDK çš„æ¯«ç§’å»¶æ—¶å›è°ƒè½¬æ¥åˆ°å·¥ç¨‹å»¶æ—¶æœåŠ¡ã€‚ */
 static void Delayms(uint16_t ucMs)
 {
 	delay_ms(ucMs);
 }
 
-/** @brief ½« WIT SDK µÄ¼Ä´æÆ÷¸üĞÂ·¶Î§¹éÀàÎª¼ÓËÙ¶È¡¢ÍÓÂİÒÇ¡¢½Ç¶ÈµÈ¸üĞÂ±êÖ¾¡£ */
+/** @brief å°† WIT SDK çš„å¯„å­˜å™¨æ›´æ–°èŒƒå›´å½’ç±»ä¸ºåŠ é€Ÿåº¦ã€é™€èºä»ªã€è§’åº¦ç­‰æ›´æ–°æ ‡å¿—ã€‚ */
 static void SensorDataUpdata(uint32_t uiReg, uint32_t uiRegNum)
 {
 	int i;
@@ -302,7 +302,7 @@ static void SensorDataUpdata(uint32_t uiReg, uint32_t uiRegNum)
     }
 }
 
-/** @brief Öğ¸ö³¢ÊÔÔ¤Éè²¨ÌØÂÊ²¢¶ÁÈ¡¼Ä´æÆ÷£¬ÊÕµ½ÓĞĞ§¸üĞÂºó½áÊøÉ¨Ãè¡£ */
+/** @brief é€ä¸ªå°è¯•é¢„è®¾æ³¢ç‰¹ç‡å¹¶è¯»å–å¯„å­˜å™¨ï¼Œæ”¶åˆ°æœ‰æ•ˆæ›´æ–°åç»“æŸæ‰«æã€‚ */
 static void AutoScanSensor(void)
 {
 	int i, iRetry;
@@ -326,7 +326,7 @@ static void AutoScanSensor(void)
 	}
 }
 
-/** @brief ½« IMU Ô­Ê¼¼Ä´æÆ÷»»ËãÎªÈıÖá¼ÓËÙ¶È¡¢½ÇËÙ¶ÈºÍ½Ç¶ÈÊı×é£»ÎïÀíÁ¿µ¥Î»ÒÀ´ÎÎª g¡¢¶È/ÃëºÍ¶È¡£ */
+/** @brief å°† IMU åŸå§‹å¯„å­˜å™¨æ¢ç®—ä¸ºä¸‰è½´åŠ é€Ÿåº¦ã€è§’é€Ÿåº¦å’Œè§’åº¦æ•°ç»„ï¼›ç‰©ç†é‡å•ä½ä¾æ¬¡ä¸º gã€åº¦/ç§’å’Œåº¦ã€‚ */
 void imu_scan(float* fAcc,float* fGyro,float* fAngle)
 {   
 	int i;

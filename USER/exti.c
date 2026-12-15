@@ -1,47 +1,47 @@
 #include "stm32f4xx.h"
 #include "Serial.h"
 
-// 1. °´¼üÖĞ¶Ï»Øµ÷º¯Êı
+// 1. æŒ‰é”®ä¸­æ–­å›è°ƒå‡½æ•°
 void EXTI0_IRQHandler(void)
 {
-    if (EXTI_GetITStatus(EXTI_Line0) != RESET)  // ¼ì²éÖĞ¶Ï±êÖ¾Î»
+    if (EXTI_GetITStatus(EXTI_Line0) != RESET)  // æ£€æŸ¥ä¸­æ–­æ ‡å¿—ä½
     {
 		Serial_SendByte(0x72);
-        EXTI_ClearITPendingBit(EXTI_Line0);   // Çå³ıÖĞ¶Ï±êÖ¾Î»
+        EXTI_ClearITPendingBit(EXTI_Line0);   // æ¸…é™¤ä¸­æ–­æ ‡å¿—ä½
     }
 }
 
-// 2. GPIO & ÖĞ¶Ï³õÊ¼»¯
+// 2. GPIO & ä¸­æ–­åˆå§‹åŒ–
 void Key_EXTI_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
     EXTI_InitTypeDef EXTI_InitStructure;
     NVIC_InitTypeDef NVIC_InitStructure;
 
-    // 2.1 Ê¹ÄÜ GPIOA Ê±ÖÓ
+    // 2.1 ä½¿èƒ½ GPIOA æ—¶é’Ÿ
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);
     
-    // 2.2 Ê¹ÄÜ SYSCFG Ê±ÖÓ£¨EXTI ĞèÒª£©
+    // 2.2 ä½¿èƒ½ SYSCFG æ—¶é’Ÿï¼ˆEXTI éœ€è¦ï¼‰
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_SYSCFG, ENABLE);
 
-    // 2.3 ÅäÖÃ PA0 ÎªÊäÈëÄ£Ê½
+    // 2.3 é…ç½® PA0 ä¸ºè¾“å…¥æ¨¡å¼
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0;
     GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IN;
-    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_DOWN;  // ÏÂÀ­£¬µÈ´ı°´¼ü°´ÏÂ£¨¸ßµçÆ½£©
+    GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_DOWN;  // ä¸‹æ‹‰ï¼Œç­‰å¾…æŒ‰é”®æŒ‰ä¸‹ï¼ˆé«˜ç”µå¹³ï¼‰
     GPIO_Init(GPIOA, &GPIO_InitStructure);
 
-    // 2.4 Á¬½Ó EXTI0 µ½ PA0
+    // 2.4 è¿æ¥ EXTI0 åˆ° PA0
     SYSCFG_EXTILineConfig(EXTI_PortSourceGPIOA, EXTI_PinSource0);
 
-    // 2.5 ÅäÖÃ EXTI0 ÎªÉÏÉıÑØ´¥·¢
+    // 2.5 é…ç½® EXTI0 ä¸ºä¸Šå‡æ²¿è§¦å‘
     EXTI_InitStructure.EXTI_Line = EXTI_Line0;
     EXTI_InitStructure.EXTI_Mode = EXTI_Mode_Interrupt;
-    EXTI_InitStructure.EXTI_Trigger = EXTI_Trigger_Rising;  // ÉÏÉıÑØ´¥·¢£¨°´ÏÂ¼ì²â£©
+    EXTI_InitStructure.EXTI_Trigger = EXTI_Trigger_Rising;  // ä¸Šå‡æ²¿è§¦å‘ï¼ˆæŒ‰ä¸‹æ£€æµ‹ï¼‰
     EXTI_InitStructure.EXTI_LineCmd = ENABLE;
     EXTI_Init(&EXTI_InitStructure);
 
-    // 2.6 ÅäÖÃ NVIC£¨ÖĞ¶ÏÏòÁ¿£©
-    NVIC_InitStructure.NVIC_IRQChannel = EXTI0_IRQn;  // EXTI0 ¶ÔÓ¦ÖĞ¶ÏºÅ
+    // 2.6 é…ç½® NVICï¼ˆä¸­æ–­å‘é‡ï¼‰
+    NVIC_InitStructure.NVIC_IRQChannel = EXTI0_IRQn;  // EXTI0 å¯¹åº”ä¸­æ–­å·
     NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;
     NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;

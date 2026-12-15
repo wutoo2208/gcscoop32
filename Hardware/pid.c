@@ -13,9 +13,9 @@
 
 #define pi  3.1415926/180
 
-float feedbackValue = 0; //ÕâÀï»ñÈ¡µ½±»¿Ø¶ÔÏóµÄ·´À¡Öµ
+float feedbackValue = 0; //è¿™é‡Œè·å–åˆ°è¢«æ§å¯¹è±¡çš„åé¦ˆå€¼
 float feedbackValue_pre = 0;
-float targetValue = 0; //ÕâÀï»ñÈ¡µ½Ä¿±êÖµ
+float targetValue = 0; //è¿™é‡Œè·å–åˆ°ç›®æ ‡å€¼
 float fAcc[3], fGyro[3], fAngle[3];
 int vx,vy,omiga;
 volatile int flag;
@@ -24,20 +24,20 @@ uint32_t real_time = 0;
 uint8_t dianji_move_flag = 0;
 uint8_t PID_control_flag = 0;
 uint8_t circle = 0;
-float same_time = 0;   //²âÁ¿PID¼ÆËãÖĞ½Ç¶È×ø±êµÄĞÅÏ¢ÊÇ·ñÖØ¸´£¬Ò²¼´PID¼ÆËãµÄÄÚÈİÊÇ·ñÓĞĞ§
+float same_time = 0;   //æµ‹é‡PIDè®¡ç®—ä¸­è§’åº¦åæ ‡çš„ä¿¡æ¯æ˜¯å¦é‡å¤ï¼Œä¹Ÿå³PIDè®¡ç®—çš„å†…å®¹æ˜¯å¦æœ‰æ•ˆ
 
 typedef struct
 {
-   	float kp, ki, kd; //Èı¸öÏµÊı
-    float error, lastError; //Îó²î¡¢ÉÏ´ÎÎó²î
-    float integral, maxIntegral; //»ı·Ö¡¢»ı·ÖÏŞ·ù
-    float output, maxOutput; //Êä³ö¡¢Êä³öÏŞ·ù
+   	float kp, ki, kd; //ä¸‰ä¸ªç³»æ•°
+    float error, lastError; //è¯¯å·®ã€ä¸Šæ¬¡è¯¯å·®
+    float integral, maxIntegral; //ç§¯åˆ†ã€ç§¯åˆ†é™å¹…
+    float output, maxOutput; //è¾“å‡ºã€è¾“å‡ºé™å¹…
 }PID;
-PID mypid = {0}; //´´½¨Ò»¸öPID½á¹¹Ìå±äÁ¿
+PID mypid = {0}; //åˆ›å»ºä¸€ä¸ªPIDç»“æ„ä½“å˜é‡
 
 void Time_Init(void);
 
-/** @brief ÉèÖÃ PID ÏµÊıÒÔ¼°»ı·ÖÏîºÍÊä³öÏîµÄÏŞ·ù¡£ */
+/** @brief è®¾ç½® PID ç³»æ•°ä»¥åŠç§¯åˆ†é¡¹å’Œè¾“å‡ºé¡¹çš„é™å¹…ã€‚ */
 void PID_Init(PID *pid, float p, float i, float d, float maxI, float maxOut)
 {
     pid->kp = p;
@@ -49,8 +49,8 @@ void PID_Init(PID *pid, float p, float i, float d, float maxI, float maxOut)
  
 
 /**
-  * @brief  ½øĞĞÒ»´Îpid¼ÆËã
-  *         ²ÎÊıÎª(pid½á¹¹Ìå,Ä¿±êÖµ,·´À¡Öµ)
+  * @brief  è¿›è¡Œä¸€æ¬¡pidè®¡ç®—
+  *         å‚æ•°ä¸º(pidç»“æ„ä½“,ç›®æ ‡å€¼,åé¦ˆå€¼)
   *                    
   * @param  pid
   * @param  reference: target_of_value 
@@ -59,40 +59,40 @@ void PID_Init(PID *pid, float p, float i, float d, float maxI, float maxOut)
   */
 void PID_Calc(PID *pid, float reference, float feedback)
 {
- 	//¸üĞÂÊı¾İ
-    pid->lastError = pid->error; //½«¾Éerror´æÆğÀ´
-    //¼ÆËãĞÂÎó²î
+ 	//æ›´æ–°æ•°æ®
+    pid->lastError = pid->error; //å°†æ—§errorå­˜èµ·æ¥
+    //è®¡ç®—æ–°è¯¯å·®
     if(reference - feedback < -180){
-		pid->error = reference - feedback + 360; //¼ÆËãĞÂerror
+		pid->error = reference - feedback + 360; //è®¡ç®—æ–°error
 	}else if(reference - feedback > 180){
 		pid->error = reference - feedback - 360;
 	}else{
 		pid->error = reference - feedback;
 	}	
-    //¼ÆËãÎ¢·Ö
+    //è®¡ç®—å¾®åˆ†
     float dout = (pid->error - pid->lastError) * pid->kd;
-    //¼ÆËã±ÈÀı
+    //è®¡ç®—æ¯”ä¾‹
     float pout = pid->error * pid->kp;
-    //¼ÆËã»ı·Ö
+    //è®¡ç®—ç§¯åˆ†
     pid->integral += pid->error * pid->ki;
-    //»ı·ÖÏŞ·ù
+    //ç§¯åˆ†é™å¹…
     if(pid->integral > pid->maxIntegral) pid->integral = pid->maxIntegral;
     else if(pid->integral < -pid->maxIntegral) pid->integral = -pid->maxIntegral;
-    //¼ÆËãÊä³ö
+    //è®¡ç®—è¾“å‡º
     pid->output = pout+dout + pid->integral;
-    //Êä³öÏŞ·ù
+    //è¾“å‡ºé™å¹…
     if(pid->output > pid->maxOutput) pid->output =   pid->maxOutput;
     else if(pid->output < -pid->maxOutput) pid->output = -pid->maxOutput;
 }
  
-/** @brief ³õÊ¼»¯ TIM4 ¿ØÖÆ¶¨Ê±Æ÷²¢×°ÔØÄ¬ÈÏ PID ²ÎÊı¡£ */
+/** @brief åˆå§‹åŒ– TIM4 æ§åˆ¶å®šæ—¶å™¨å¹¶è£…è½½é»˜è®¤ PID å‚æ•°ã€‚ */
 void PIDInit(void)
 {
 	Time_Init();
-    PID_Init(&mypid, 1.5, 0.001, 2, 7, 180); //³õÊ¼»¯PID²ÎÊı
+    PID_Init(&mypid, 1.5, 0.001, 2, 7, 180); //åˆå§‹åŒ–PIDå‚æ•°
 }
 
-/** @brief Ğ´Èëµ×ÅÌÔË¶¯·ÖÁ¿¡¢¿ØÖÆÊ±³¤£¨ms£©ºÍÄ¿±êº½Ïò½Ç£¬¹© TIM4 ¿ØÖÆÖÜÆÚ¶ÁÈ¡¡£ */
+/** @brief å†™å…¥åº•ç›˜è¿åŠ¨åˆ†é‡ã€æ§åˆ¶æ—¶é•¿ï¼ˆmsï¼‰å’Œç›®æ ‡èˆªå‘è§’ï¼Œä¾› TIM4 æ§åˆ¶å‘¨æœŸè¯»å–ã€‚ */
 void PID_DIL(int v_x,int v_y,int w,uint32_t time,float target)
 {   
 	vx = v_x;
@@ -104,17 +104,17 @@ void PID_DIL(int v_x,int v_y,int w,uint32_t time,float target)
 }
 
 /**
- * @brief Ñ¡Ôñ PID ²ÎÊı×é²¢Ö´ĞĞ¶¨Ê±±Õ»·ÔË¶¯¡£
- * @param time ÔË¶¯¿ØÖÆÊ±³¤£¬µ¥Î» ms£»@p target ÎªÄ¿±êº½Ïò½Ç¡£
- * @note º¯ÊıµÈ´ıÖĞ¶ÏÉèÖÃÍê³É±êÖ¾£¬ÊôÓÚ×èÈûµ÷ÓÃÇÒµ±Ç°ÎŞ³¬Ê±±£»¤£»²»¿ÉÔÚÖĞ¶ÏÖĞµ÷ÓÃ¡£
- * @return µ±Ç°ÊµÏÖÍê³Éºó·µ»Ø 1¡£
+ * @brief é€‰æ‹© PID å‚æ•°ç»„å¹¶æ‰§è¡Œå®šæ—¶é—­ç¯è¿åŠ¨ã€‚
+ * @param time è¿åŠ¨æ§åˆ¶æ—¶é•¿ï¼Œå•ä½ msï¼›@p target ä¸ºç›®æ ‡èˆªå‘è§’ã€‚
+ * @note å‡½æ•°ç­‰å¾…ä¸­æ–­è®¾ç½®å®Œæˆæ ‡å¿—ï¼Œå±äºé˜»å¡è°ƒç”¨ä¸”å½“å‰æ— è¶…æ—¶ä¿æŠ¤ï¼›ä¸å¯åœ¨ä¸­æ–­ä¸­è°ƒç”¨ã€‚
+ * @return å½“å‰å®ç°å®Œæˆåè¿”å› 1ã€‚
  */
 uint8_t PID_move(int v_x,int v_y,int w,uint32_t time,float target,int pid_choose)
 {   
-	TIM_Cmd(TIM4, ENABLE); // Ê¹ÄÜTIM4£¬¶¨Ê±Æ÷¿ªÊ¼ÔËĞĞ
+	TIM_Cmd(TIM4, ENABLE); // ä½¿èƒ½TIM4ï¼Œå®šæ—¶å™¨å¼€å§‹è¿è¡Œ
 	USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
-	flag = 0; //ÔË¶¯±êÖ¾Î»¹éÁã
-	change_A(230);//ÉèÖÃPID move µÄ¼ÓËÙ¶ÈÎª 230rpm
+	flag = 0; //è¿åŠ¨æ ‡å¿—ä½å½’é›¶
+	change_A(230);//è®¾ç½®PID move çš„åŠ é€Ÿåº¦ä¸º 230rpm
 	if(pid_choose == 0){
 		mypid.kp = 2;
 		mypid.ki = 0.00;
@@ -147,16 +147,16 @@ uint8_t PID_move(int v_x,int v_y,int w,uint32_t time,float target,int pid_choose
 	mypid.maxOutput = 230;
 	TIM_Cmd(TIM4, DISABLE); 
 	USART_ITConfig(USART2, USART_IT_RXNE, DISABLE);
-	delay_ms1(100);//µÈ´ı¶¨Ê±Æ÷ÍêÈ«¹Ø±Õ
+	delay_ms1(100);//ç­‰å¾…å®šæ—¶å™¨å®Œå…¨å…³é—­
 	return 1;
 }
 
-/** @brief ÉèÖÃÒ»×é PID ²ÎÊı²¢Æô¶¯¶¨Ê±±Õ»·ÔË¶¯£¬²»ÔÚ±¾º¯ÊıÄÚµÈ´ıÍê³É¡£ */
+/** @brief è®¾ç½®ä¸€ç»„ PID å‚æ•°å¹¶å¯åŠ¨å®šæ—¶é—­ç¯è¿åŠ¨ï¼Œä¸åœ¨æœ¬å‡½æ•°å†…ç­‰å¾…å®Œæˆã€‚ */
 void PID_move1(int v_x,int v_y,int w,uint32_t time,int target,int pid_choose)
 {   
-	TIM_Cmd(TIM4, ENABLE); // Ê¹ÄÜTIM4£¬¶¨Ê±Æ÷¿ªÊ¼ÔËĞĞ
+	TIM_Cmd(TIM4, ENABLE); // ä½¿èƒ½TIM4ï¼Œå®šæ—¶å™¨å¼€å§‹è¿è¡Œ
 	USART_ITConfig(USART2, USART_IT_RXNE, ENABLE);
-	flag = 0; //ÔË¶¯±êÖ¾Î»¹éÁã
+	flag = 0; //è¿åŠ¨æ ‡å¿—ä½å½’é›¶
 	if(pid_choose == 0){
 		mypid.kp = 1.5;
 		mypid.ki = 0.1;
@@ -169,15 +169,15 @@ void PID_move1(int v_x,int v_y,int w,uint32_t time,int target,int pid_choose)
 	PID_DIL(v_x,v_y,w,time,target);
 }
 
-//¶¨Ê±¶ÁÈ¡ÍÓÂİÒÇ½Ç¶ÈÊı¾İ½øĞĞPID¼ÆËã
+//å®šæ—¶è¯»å–é™€èºä»ªè§’åº¦æ•°æ®è¿›è¡ŒPIDè®¡ç®—
 void TIM4_IRQHandler(void)
 {
 	if (TIM_GetITStatus(TIM4, TIM_IT_Update) == SET)
 	{   
 		if(real_time <= delay_time && dianji_move_flag){
 			imu_scan(fAcc, fGyro, fAngle);
-			feedbackValue = fAngle[2]; //·´À¡Öµ
-			PID_Calc(&mypid, targetValue, feedbackValue); //½øĞĞPID¼ÆËã£¬½á¹ûÔÚoutput³ÉÔ±±äÁ¿
+			feedbackValue = fAngle[2]; //åé¦ˆå€¼
+			PID_Calc(&mypid, targetValue, feedbackValue); //è¿›è¡ŒPIDè®¡ç®—ï¼Œç»“æœåœ¨outputæˆå‘˜å˜é‡
 			if(feedbackValue == feedbackValue_pre){
 				same_time++;
 			}
@@ -188,7 +188,7 @@ void TIM4_IRQHandler(void)
 			car_move(0,0,0);
 			flag =1;
 		}
-		real_time+=50; //Ã¿´Î¼Ó50ms
+		real_time+=50; //æ¯æ¬¡åŠ 50ms
 		circle++;
 		TIM_ClearITPendingBit(TIM4, TIM_IT_Update);
 	}
@@ -197,18 +197,18 @@ void TIM4_IRQHandler(void)
 
 
 /*
-	ÊäÈëºá×İÒÆ¶¯µÄ×ø±ê£¬ÒÆ¶¯ÒÆ¶¯¼ÓËÙ¶ÈºÍËÙ¶È
-	µ¥Î»ÊÇmm
-	Ò»°ãÉèÖÃ¼ÓËÙ¶ÈÎª70rpm£¬ËÙ¶ÈÎª50rpm
+	è¾“å…¥æ¨ªçºµç§»åŠ¨çš„åæ ‡ï¼Œç§»åŠ¨ç§»åŠ¨åŠ é€Ÿåº¦å’Œé€Ÿåº¦
+	å•ä½æ˜¯mm
+	ä¸€èˆ¬è®¾ç½®åŠ é€Ÿåº¦ä¸º70rpmï¼Œé€Ÿåº¦ä¸º50rpm
 */
 void car_move_distance(float x,float y,int a_in,int speed_in)
 {   
-	delay_ms1(10);//·ÀÖ¹¶ÂÈûcanÍ¨ĞÅ
+	delay_ms1(10);//é˜²æ­¢å µå¡cané€šä¿¡
 	change_SNA1(a_in,speed_in);
 	car_move_distance_y(x);
 	car_move_delay(x,a_in,speed_in,1);
 	
-	delay_ms1(10);//·ÀÖ¹¶ÂÈûcanÍ¨ĞÅ
+	delay_ms1(10);//é˜²æ­¢å µå¡cané€šä¿¡
 	change_SNA1(a_in,speed_in);
 	car_move_distance_x(y);
 	car_move_delay(y,a_in,speed_in,0);
@@ -217,7 +217,7 @@ void car_move_distance(float x,float y,int a_in,int speed_in)
 
 
 
-//µ¥Î»ÊÇmm
+//å•ä½æ˜¯mm
 void PID_car_move_distance(float x,float y,float angel,float speed)
 {	
 	double fenliang = speed/pow((x*x+y*y),0.5);
@@ -229,36 +229,36 @@ void PID_car_move_distance(float x,float y,float angel,float speed)
 
 
 
-/** @brief ÅäÖÃ TIM4 µÄÖÜÆÚ¸üĞÂÖĞ¶Ï£¬Îª PID ¿ØÖÆÌá¹©¹Ì¶¨²ÉÑù½ÚÅÄ¡£ */
+/** @brief é…ç½® TIM4 çš„å‘¨æœŸæ›´æ–°ä¸­æ–­ï¼Œä¸º PID æ§åˆ¶æä¾›å›ºå®šé‡‡æ ·èŠ‚æ‹ã€‚ */
 void Time_Init(void)
 {
-    /*¿ªÆôÊ±ÖÓ*/
-    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM4, ENABLE); // ¿ªÆôTIM4µÄÊ±ÖÓ
+    /*å¼€å¯æ—¶é’Ÿ*/
+    RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM4, ENABLE); // å¼€å¯TIM4çš„æ—¶é’Ÿ
 
-    /*ÅäÖÃÊ±ÖÓÔ´*/
+    /*é…ç½®æ—¶é’Ÿæº*/
     TIM_InternalClockConfig(TIM4);
 
-    /*Ê±»ùµ¥Ôª³õÊ¼»¯*/
-    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure; // ¶¨Òå½á¹¹Ìå±äÁ¿
-    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1; // Ê±ÖÓ·ÖÆµ
-    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // ¼ÆÊıÆ÷Ä£Ê½
-    TIM_TimeBaseInitStructure.TIM_Period = 10000/2 - 1; // ¼ÆÊıÖÜÆÚ£¬¼´ARRµÄÖµ
-    TIM_TimeBaseInitStructure.TIM_Prescaler = 840 - 1; // Ô¤·ÖÆµÆ÷£¬¼´PSCµÄÖµ
-    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0; // ÖØ¸´¼ÆÊıÆ÷
-    TIM_TimeBaseInit(TIM4, &TIM_TimeBaseInitStructure); // ÅäÖÃTIM4µÄÊ±»ùµ¥Ôª
+    /*æ—¶åŸºå•å…ƒåˆå§‹åŒ–*/
+    TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure; // å®šä¹‰ç»“æ„ä½“å˜é‡
+    TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1; // æ—¶é’Ÿåˆ†é¢‘
+    TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // è®¡æ•°å™¨æ¨¡å¼
+    TIM_TimeBaseInitStructure.TIM_Period = 10000/2 - 1; // è®¡æ•°å‘¨æœŸï¼Œå³ARRçš„å€¼
+    TIM_TimeBaseInitStructure.TIM_Prescaler = 840 - 1; // é¢„åˆ†é¢‘å™¨ï¼Œå³PSCçš„å€¼
+    TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0; // é‡å¤è®¡æ•°å™¨
+    TIM_TimeBaseInit(TIM4, &TIM_TimeBaseInitStructure); // é…ç½®TIM4çš„æ—¶åŸºå•å…ƒ
 
-    /*ÖĞ¶ÏÊä³öÅäÖÃ*/
-    TIM_ClearFlag(TIM4, TIM_FLAG_Update); // Çå³ı¶¨Ê±Æ÷¸üĞÂ±êÖ¾Î»
-    TIM_ITConfig(TIM4, TIM_IT_Update, ENABLE); // ¿ªÆôTIM4µÄ¸üĞÂÖĞ¶Ï
+    /*ä¸­æ–­è¾“å‡ºé…ç½®*/
+    TIM_ClearFlag(TIM4, TIM_FLAG_Update); // æ¸…é™¤å®šæ—¶å™¨æ›´æ–°æ ‡å¿—ä½
+    TIM_ITConfig(TIM4, TIM_IT_Update, ENABLE); // å¼€å¯TIM4çš„æ›´æ–°ä¸­æ–­
 
-    /*NVICÖĞ¶Ï·Ö×é*/
-    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2); // ÅäÖÃNVICÎª·Ö×é2
+    /*NVICä¸­æ–­åˆ†ç»„*/
+    NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2); // é…ç½®NVICä¸ºåˆ†ç»„2
 
-    /*NVICÅäÖÃ*/
-    NVIC_InitTypeDef NVIC_InitStructure; // ¶¨Òå½á¹¹Ìå±äÁ¿
-    NVIC_InitStructure.NVIC_IRQChannel = TIM4_IRQn; // Ñ¡ÔñÅäÖÃNVICµÄTIM4Ïß
-    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE; // Ê¹ÄÜNVICÏßÂ·
-    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1; // Ö¸¶¨ÓÅÏÈ¼¶
-    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1; // Ö¸¶¨ÏìÓ¦ÓÅÏÈ¼¶
-    NVIC_Init(&NVIC_InitStructure); // ÅäÖÃNVICÍâÉè
+    /*NVICé…ç½®*/
+    NVIC_InitTypeDef NVIC_InitStructure; // å®šä¹‰ç»“æ„ä½“å˜é‡
+    NVIC_InitStructure.NVIC_IRQChannel = TIM4_IRQn; // é€‰æ‹©é…ç½®NVICçš„TIM4çº¿
+    NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE; // ä½¿èƒ½NVICçº¿è·¯
+    NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1; // æŒ‡å®šä¼˜å…ˆçº§
+    NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1; // æŒ‡å®šå“åº”ä¼˜å…ˆçº§
+    NVIC_Init(&NVIC_InitStructure); // é…ç½®NVICå¤–è®¾
 }

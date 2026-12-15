@@ -4,17 +4,22 @@
 #include "stm32f4xx.h"
 
 /**********************************************************
-***	Emm_V5.0²½½ø±Õ»·¿ØÖÆÀı³Ì
-***	±àĞ´×÷Õß£ºZHANGDATOU
-***	¼¼ÊõÖ§³Ö£ºÕÅ´óÍ·±Õ»·ËÅ·ş
-***	ÌÔ±¦µêÆÌ£ºhttps://zhangdatou.taobao.com
-***	CSDN²©¿Í£ºhttp s://blog.csdn.net/zhangdatou666
-***	qq½»Á÷Èº£º262438510
+***	Emm_V5.0æ­¥è¿›é—­ç¯æ§åˆ¶ä¾‹ç¨‹
+***	ç¼–å†™ä½œè€…ï¼šZHANGDATOU
+***	æŠ€æœ¯æ”¯æŒï¼šå¼ å¤§å¤´é—­ç¯ä¼ºæœ
+***	æ·˜å®åº—é“ºï¼šhttps://zhangdatou.taobao.com
+***	CSDNåšå®¢ï¼šhttp s://blog.csdn.net/zhangdatou666
+***	qqäº¤æµç¾¤ï¼š262438510
 **********************************************************/
 
+/* å…¼å®¹ C99 æ ‡å‡† <stdbool.h>ï¼Œé¿å…ä¸æ–°æ¨¡å— <stdbool.h> å®å†²çª */
+#if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901L)
+#include <stdbool.h>
+#elif !defined(__cplusplus)
 typedef unsigned char bool;
 #define true 1
 #define false 0
+#endif
 
 #define 	FIFO_SIZE   128
 typedef struct {

@@ -224,12 +224,12 @@ static void run_full_mission_sim(uint8_t zone,
     uint8_t stages_completed = 0U;
 
     nav_path_plan_init();
-    assert(nav_path_plan_select_zone(zone) == 1U);
+    assert(nav_path_plan_select_zone(zone));
     nav_path_plan_run(obstacles, obs_count, &plan);
     prof = nav_path_plan_get_start_profile();
 
     odom_parser_init(&odom, ODOM_BACKEND_ODOM1_LITE, NULL);
-    assert(nav_chassis_init(&chassis, NULL) == 1U);
+    assert(nav_chassis_init(&chassis, NULL));
 
     memset(&plant, 0, sizeof(plant));
     plant.x_mm = prof->initial_x_mm;
@@ -242,8 +242,8 @@ static void run_full_mission_sim(uint8_t zone,
 
     encode_odom1_v2(&plant, frame);
     odom_parser_feed_bytes(&odom, frame, 38U, now_ms);
-    assert(odom_align_pose(&odom, prof->initial_x_mm, prof->initial_y_mm, prof->initial_yaw_deg) == 1U);
-    assert(nav_path_follower_start(&follower, &plan, &chassis) == 1U);
+    assert(odom_align_pose(&odom, prof->initial_x_mm, prof->initial_y_mm, prof->initial_yaw_deg));
+    assert(nav_path_follower_start(&follower, &plan, &chassis));
 
     for (step = 0U; step < 12000U; ++step) {
         odom_pose_t pose;
@@ -252,7 +252,7 @@ static void run_full_mission_sim(uint8_t zone,
         now_ms += 20U;
         encode_odom1_v2(&plant, frame);
         odom_parser_feed_bytes(&odom, frame, 38U, now_ms);
-        assert(odom_get_pose(&odom, now_ms, NAV_ODOM_TIMEOUT_MS, &pose) == 1U);
+        assert(odom_get_pose(&odom, now_ms, NAV_ODOM_TIMEOUT_MS, &pose));
 
         /* 验证里程计反解位姿和真值高度吻合 */
         assert(hypotf(pose.x_mm - plant.x_mm, pose.y_mm - plant.y_mm) < 0.25f);
@@ -308,7 +308,7 @@ static void run_full_mission_sim(uint8_t zone,
                 }
             }
             stages_completed++;
-            assert(nav_path_follower_continue(&follower, &chassis) == 1U);
+            assert(nav_path_follower_continue(&follower, &chassis));
         }
 
         if (follower.status == PF_STATUS_DONE) {
@@ -337,14 +337,14 @@ static void run_visual_shift_mission(void)
     uint32_t step;
 
     nav_path_plan_init();
-    assert(nav_path_plan_select_zone(NAV_START_ZONE_2) == 1U);
+    assert(nav_path_plan_select_zone(NAV_START_ZONE_2));
     {
         int32_t obs[2] = {3, 17};
         nav_path_plan_run(obs, 2, &plan);
     }
     prof = nav_path_plan_get_start_profile();
     odom_parser_init(&odom, ODOM_BACKEND_ODOM1_LITE, NULL);
-    assert(nav_chassis_init(&chassis, NULL) == 1U);
+    assert(nav_chassis_init(&chassis, NULL));
 
     memset(&plant, 0, sizeof(plant));
     plant.x_mm = prof->initial_x_mm;
@@ -353,8 +353,8 @@ static void run_visual_shift_mission(void)
     plant.seq = 1U;
     encode_odom1_v2(&plant, frame);
     odom_parser_feed_bytes(&odom, frame, 38U, now_ms);
-    assert(odom_align_pose(&odom, prof->initial_x_mm, prof->initial_y_mm, prof->initial_yaw_deg) == 1U);
-    assert(nav_path_follower_start(&follower, &plan, &chassis) == 1U);
+    assert(odom_align_pose(&odom, prof->initial_x_mm, prof->initial_y_mm, prof->initial_yaw_deg));
+    assert(nav_path_follower_start(&follower, &plan, &chassis));
 
     for (step = 0U; step < 12000U; ++step) {
         odom_pose_t pose;
@@ -362,7 +362,7 @@ static void run_visual_shift_mission(void)
         now_ms += 20U;
         encode_odom1_v2(&plant, frame);
         odom_parser_feed_bytes(&odom, frame, 38U, now_ms);
-        assert(odom_get_pose(&odom, now_ms, NAV_ODOM_TIMEOUT_MS, &pose) == 1U);
+        assert(odom_get_pose(&odom, now_ms, NAV_ODOM_TIMEOUT_MS, &pose));
         nav_chassis_update(&chassis, &pose, 0.02f, now_ms, &out);
         step_plant(&plant, &chassis.cfg, out.wheel_rpm, 0.02f);
         verify_footprint_safe(plant.x_mm, plant.y_mm, plant.yaw_deg, step);
@@ -380,7 +380,7 @@ static void run_visual_shift_mission(void)
                     verify_footprint_safe(plant.x_mm, plant.y_mm, plant.yaw_deg, step);
                 }
             }
-            assert(nav_path_follower_continue(&follower, &chassis) == 1U);
+            assert(nav_path_follower_continue(&follower, &chassis));
         }
         if (follower.status == PF_STATUS_DONE) {
             break;
@@ -395,15 +395,15 @@ static void run_odom_dropout_safety_test(void)
     odom_pose_t pose;
     nav_chassis_output_t out;
 
-    assert(nav_chassis_init(&chassis, NULL) == 1U);
-    assert(nav_chassis_goto_xy(&chassis, 1200.0f, 1200.0f, 0.0f) == 1U);
+    assert(nav_chassis_init(&chassis, NULL));
+    assert(nav_chassis_goto_xy(&chassis, 1200.0f, 1200.0f, 0.0f));
 
     memset(&pose, 0, sizeof(pose));
     pose.x_mm = 300.0f;
     pose.y_mm = 340.0f;
     pose.yaw_deg = 0.0f;
     pose.last_rx_ms = 1000U;
-    pose.valid = 1U;
+    pose.valid = true;
 
     nav_chassis_update(&chassis, &pose, 0.02f, 1020U, &out);
     assert(out.status == NAV_CHASSIS_RUNNING);

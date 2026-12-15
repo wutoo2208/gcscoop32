@@ -134,7 +134,7 @@ static void run_dense_scenario(uint8_t start_zone,
     assert(ctx.status == RPLIDAR_GRID_STREAM_DENSE);
 
     /* 在约72包/圈 * 15圈范围内连续打射线 */
-    for (pkt_idx = 0U; pkt_idx < 1200U && rplidar_s2_grid_is_done(&ctx) == 0U; ++pkt_idx) {
+    for (pkt_idx = 0U; pkt_idx < 1200U && !rplidar_s2_grid_is_done(&ctx); ++pkt_idx) {
         float w_start = fmodf(120.0f + (float)pkt_idx * 5.0f, 360.0f);
         uint16_t dists[40];
         uint16_t k;
@@ -164,7 +164,7 @@ static void run_dense_scenario(uint8_t start_zone,
         emit_dense_packet(&ctx, w_start, (pkt_idx == 0U) ? 1U : 0U, dists, now_ms, (uint8_t)(pkt_idx % 2U));
     }
 
-    assert(rplidar_s2_grid_is_done(&ctx) == 1U);
+    assert(rplidar_s2_grid_is_done(&ctx));
     out_cnt = rplidar_s2_grid_get_result(&ctx, out_grids, NAV_GRID_COUNT);
     assert(out_cnt == (int32_t)expected_count);
     for (i = 0U; i < expected_count; ++i) {
@@ -174,11 +174,11 @@ static void run_dense_scenario(uint8_t start_zone,
     /* 联动 A* 检查确实把这些格子的道路绕开 */
     {
         nav_path_plan_result_t plan;
-        assert(nav_path_plan_select_zone(start_zone) == 1U);
+        assert(nav_path_plan_select_zone(start_zone));
         nav_path_plan_run(out_grids, out_cnt, &plan);
         for (i = 0U; i < NAV_PP_MAX_STAGES; ++i) {
             int32_t j;
-            assert(plan.ok[i] == 1U);
+            assert(plan.ok[i]);
             for (j = 0; j < plan.length[i]; ++j) {
                 int32_t eid = abs(plan.edge_path[i][j]);
                 size_t g;
@@ -211,9 +211,9 @@ static void run_standard_scan_test(void)
     rplidar_s2_grid_feed_bytes(&ctx, desc, sizeof(desc), 10U);
     assert(ctx.status == RPLIDAR_GRID_STREAM_STD);
 
-    for (rev = 0U; rev < 14U && rplidar_s2_grid_is_done(&ctx) == 0U; ++rev) {
+    for (rev = 0U; rev < 14U && !rplidar_s2_grid_is_done(&ctx); ++rev) {
         uint32_t deg_i;
-        for (deg_i = 0U; deg_i < 360U && rplidar_s2_grid_is_done(&ctx) == 0U; ++deg_i) {
+        for (deg_i = 0U; deg_i < 360U && !rplidar_s2_grid_is_done(&ctx); ++deg_i) {
             uint8_t pkt[5];
             float lidar_ang = (float)deg_i;
             float world_ray = cfg.robot_yaw_deg + cfg.mount_yaw_offset_deg + cfg.angle_sign * lidar_ang;
@@ -232,7 +232,7 @@ static void run_standard_scan_test(void)
         }
     }
 
-    assert(rplidar_s2_grid_is_done(&ctx) == 1U);
+    assert(rplidar_s2_grid_is_done(&ctx));
     out_cnt = rplidar_s2_grid_get_result(&ctx, out_grids, NAV_GRID_COUNT);
     assert(out_cnt == 1 && out_grids[0] == 13);
 }
@@ -262,7 +262,7 @@ static void check_commands_and_timeout(void)
     assert(ctx.status == RPLIDAR_GRID_WAIT_DESC);
     rplidar_s2_grid_check_timeout(&ctx, 5500U);
     assert(ctx.status == RPLIDAR_GRID_TIMEOUT);
-    assert(rplidar_s2_grid_has_error(&ctx) == 1U);
+    assert(rplidar_s2_grid_has_error(&ctx));
 }
 
 int main(void)

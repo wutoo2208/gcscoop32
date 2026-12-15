@@ -6,44 +6,44 @@
 Function: Serial port 6 initialization
 Input   : none
 Output  : none
-º¯Êı¹¦ÄÜ£º´®¿Ú6³õÊ¼»¯
-Èë¿Ú²ÎÊı£ºÎŞ
-·µ»Ø  Öµ£ºÎŞ
+å‡½æ•°åŠŸèƒ½ï¼šä¸²å£6åˆå§‹åŒ–
+å…¥å£å‚æ•°ï¼šæ— 
+è¿”å›  å€¼ï¼šæ— 
 **************************************************************************/
 void uart6_init(uint32_t bound)
 {  	 
 	GPIO_InitTypeDef GPIO_InitStructure;
 	USART_InitTypeDef USART_InitStructure;
 
-	// Ê¹ÄÜGPIOCÊ±ÖÓºÍUSART6Ê±ÖÓ
-	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);	  // Ê¹ÄÜGPIOÊ±ÖÓ
-	RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART6, ENABLE); // Ê¹ÄÜUSART6Ê±ÖÓ
+	// ä½¿èƒ½GPIOCæ—¶é’Ÿå’ŒUSART6æ—¶é’Ÿ
+	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC, ENABLE);	  // ä½¿èƒ½GPIOæ—¶é’Ÿ
+	RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART6, ENABLE); // ä½¿èƒ½USART6æ—¶é’Ÿ
 	
-	// ÅäÖÃGPIO¸´ÓÃ¹¦ÄÜ
+	// é…ç½®GPIOå¤ç”¨åŠŸèƒ½
 	GPIO_PinAFConfig(GPIOC, GPIO_PinSource6, GPIO_AF_USART6);  // PC6 -> USART6_TX
 	GPIO_PinAFConfig(GPIOC, GPIO_PinSource7, GPIO_AF_USART6);  // PC7 -> USART6_RX
 	
-	// GPIO³õÊ¼»¯
+	// GPIOåˆå§‹åŒ–
 	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_6 | GPIO_Pin_7;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;              // ¸´ÓÃÄ£Ê½
-	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;            // ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;         // ¸ßËÙ50MHz
-	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;              // ÉÏÀ­
-	GPIO_Init(GPIOC, &GPIO_InitStructure);  		          // ³õÊ¼»¯
+	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;              // å¤ç”¨æ¨¡å¼
+	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;            // æ¨æŒ½è¾“å‡º
+	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;         // é«˜é€Ÿ50MHz
+	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;              // ä¸Šæ‹‰
+	GPIO_Init(GPIOC, &GPIO_InitStructure);  		          // åˆå§‹åŒ–
 	
-	// ³õÊ¼»¯USART6
-	USART_InitStructure.USART_BaudRate = bound;               // ´®¿Ú²¨ÌØÂÊ
-	USART_InitStructure.USART_WordLength = USART_WordLength_8b; // ×Ö³¤Îª8Î»Êı¾İ¸ñÊ½
-	USART_InitStructure.USART_StopBits = USART_StopBits_1;    // Ò»¸öÍ£Ö¹Î»
-	USART_InitStructure.USART_Parity = USART_Parity_No;       // ÎŞÆæÅ¼Ğ£ÑéÎ»
-	USART_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None; // ÎŞÓ²¼şÁ÷¿Ø
-	USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx; // ÊÕ·¢Ä£Ê½
-	USART_Init(USART6, &USART_InitStructure);                 // ³õÊ¼»¯USART6
+	// åˆå§‹åŒ–USART6
+	USART_InitStructure.USART_BaudRate = bound;               // ä¸²å£æ³¢ç‰¹ç‡
+	USART_InitStructure.USART_WordLength = USART_WordLength_8b; // å­—é•¿ä¸º8ä½æ•°æ®æ ¼å¼
+	USART_InitStructure.USART_StopBits = USART_StopBits_1;    // ä¸€ä¸ªåœæ­¢ä½
+	USART_InitStructure.USART_Parity = USART_Parity_No;       // æ— å¥‡å¶æ ¡éªŒä½
+	USART_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None; // æ— ç¡¬ä»¶æµæ§
+	USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx; // æ”¶å‘æ¨¡å¼
+	USART_Init(USART6, &USART_InitStructure);                 // åˆå§‹åŒ–USART6
 	
-	USART_Cmd(USART6, ENABLE);                                // Ê¹ÄÜUSART6
+	USART_Cmd(USART6, ENABLE);                                // ä½¿èƒ½USART6
 }
 
-//×Ö·û´®·¢ËÍº¯Êı
+//å­—ç¬¦ä¸²å‘é€å‡½æ•°
 void HMISends(char *buf1)		  
 {
 	u8 i=0;
@@ -51,8 +51,8 @@ void HMISends(char *buf1)
 	{
 		if(buf1[i] != 0)
 	 	{
-			USART_SendData(USART6,buf1[i]);  //·¢ËÍÒ»¸ö×Ö½Ú
-			while(USART_GetFlagStatus(USART6,USART_FLAG_TXE)==RESET){};//µÈ´ı·¢ËÍ½áÊø
+			USART_SendData(USART6,buf1[i]);  //å‘é€ä¸€ä¸ªå­—èŠ‚
+			while(USART_GetFlagStatus(USART6,USART_FLAG_TXE)==RESET){};//ç­‰å¾…å‘é€ç»“æŸ
 		 	i++;
 		}
 		else
@@ -62,7 +62,7 @@ void HMISends(char *buf1)
 	}
 }
 
-//×Ö½Ú·¢ËÍº¯Êı
+//å­—èŠ‚å‘é€å‡½æ•°
 void HMISendb(uint8_t k)		         
 {		 
 	 uint8_t i;
@@ -70,8 +70,8 @@ void HMISendb(uint8_t k)
 	 {
 			if(k != 0)
 			{
-				USART_SendData(USART6,k);  //·¢ËÍÒ»¸ö×Ö½Ú
-				while(USART_GetFlagStatus(USART6,USART_FLAG_TXE)==RESET){};//µÈ´ı·¢ËÍ½áÊø
+				USART_SendData(USART6,k);  //å‘é€ä¸€ä¸ªå­—èŠ‚
+				while(USART_GetFlagStatus(USART6,USART_FLAG_TXE)==RESET){};//ç­‰å¾…å‘é€ç»“æŸ
 			}
 			else
 			{

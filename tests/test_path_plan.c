@@ -10,7 +10,7 @@
 
 static float oracle_best_cost;
 static int32_t oracle_goal;
-static uint8_t oracle_has_dock;
+static bool oracle_has_dock;
 static float oracle_dock_yaw;
 
 static void oracle_enum(int32_t node,
@@ -20,7 +20,7 @@ static void oracle_enum(int32_t node,
 {
     int32_t i;
     if (node == oracle_goal) {
-        if (oracle_has_dock != 0U) {
+        if (oracle_has_dock) {
             cost += pp_turn_cost(prev_yaw, oracle_dock_yaw);
         }
         if (cost < oracle_best_cost) {
@@ -32,7 +32,7 @@ static void oracle_enum(int32_t node,
     for (i = 0; i < s_num_edges; ++i) {
         int32_t next;
         float next_yaw;
-        if (s_edges[i].is_blocked != 0U) {
+        if (s_edges[i].is_blocked) {
             continue;
         }
         if (s_edges[i].from_node == node) {
@@ -97,7 +97,7 @@ static void check_all_4096_masks(void)
 
     for (zone = NAV_START_ZONE_1; zone <= NAV_START_ZONE_2; ++zone) {
         const nav_start_profile_t *prof;
-        assert(nav_path_plan_select_zone(zone) == 1U);
+        assert(nav_path_plan_select_zone(zone));
         assert(nav_path_plan_get_zone() == zone);
         prof = nav_path_plan_get_start_profile();
 
@@ -123,7 +123,7 @@ static void check_all_4096_masks(void)
                 int32_t k;
 
                 if (stage > 0) {
-                    assert(nav_path_plan_stage_docking_yaw(stage - 1, &start_yaw) == 1U);
+                    assert(nav_path_plan_stage_docking_yaw(stage - 1, &start_yaw));
                 }
                 if (stage == 0) {
                     prefix_dist = (int32_t)(fabsf(prof->exit_x_mm - prof->initial_x_mm) +
@@ -137,17 +137,17 @@ static void check_all_4096_masks(void)
                 oracle_enum(cur_node, 1U << (uint32_t)cur_node, start_yaw, (float)prefix_dist);
 
                 if (oracle_best_cost >= FLT_MAX * 0.5f) {
-                    assert(plan.ok[stage] == 0U);
+                    assert(!plan.ok[stage]);
                     assert(plan.length[stage] == 0);
                     continue;
                 }
 
-                if (stage == (int32_t)(NAV_PP_MAX_STAGES - 1U) && prof->final_parking_required != 0U) {
+                if (stage == (int32_t)(NAV_PP_MAX_STAGES - 1U) && prof->final_parking_required) {
                     oracle_best_cost += fabsf(prof->park_x_mm - (float)s_nodes[prof->route_node].x) +
                                         fabsf(prof->park_y_mm - (float)s_nodes[prof->route_node].y);
                 }
 
-                assert(plan.ok[stage] == 1U);
+                assert(plan.ok[stage]);
                 assert(fabsf(plan.total_cost[stage] - oracle_best_cost) < 0.05f);
 
                 /* 验证每一段边连续性、坐标一致性和无阻塞 */
@@ -162,11 +162,11 @@ static void check_all_4096_masks(void)
                         int32_t tn;
                         float sx, sy, tx, ty, ey;
                         assert(ei >= 0 && ei < s_num_edges);
-                        assert(s_edges[ei].is_blocked == 0U);
+                        assert(!s_edges[ei].is_blocked);
                         fn = (se > 0) ? s_edges[ei].from_node : s_edges[ei].to_node;
                         tn = (se > 0) ? s_edges[ei].to_node : s_edges[ei].from_node;
                         assert(fn == cur_node);
-                        assert(nav_path_plan_edge_points(se, &sx, &sy, &tx, &ty) == 1U);
+                        assert(nav_path_plan_edge_points(se, &sx, &sy, &tx, &ty));
                         assert((int32_t)sx == s_nodes[fn].x && (int32_t)sy == s_nodes[fn].y);
                         assert((int32_t)tx == s_nodes[tn].x && (int32_t)ty == s_nodes[tn].y);
                         ey = pp_edge_yaw(fn, tn);
@@ -179,10 +179,10 @@ static void check_all_4096_masks(void)
                         (void)e_idx;
                     }
                     assert(cur_node == s_stages[stage][1]);
-                    if (oracle_has_dock != 0U && pp_turn_angle(prev_y, oracle_dock_yaw) > 0.0f) {
+                    if (oracle_has_dock && pp_turn_angle(prev_y, oracle_dock_yaw) > 0.0f) {
                         acc_turns++;
                     }
-                    if (stage == (int32_t)(NAV_PP_MAX_STAGES - 1U) && prof->final_parking_required != 0U) {
+                    if (stage == (int32_t)(NAV_PP_MAX_STAGES - 1U) && prof->final_parking_required) {
                         acc_dist += (int32_t)(fabsf(prof->park_x_mm - (float)s_nodes[prof->route_node].x) +
                                               fabsf(prof->park_y_mm - (float)s_nodes[prof->route_node].y));
                     }
@@ -194,7 +194,7 @@ static void check_all_4096_masks(void)
     }
 
     assert(total_plans == 8192U);
-    assert(nav_path_plan_select_zone(99U) == 0U);
+    assert(!nav_path_plan_select_zone(99U));
     printf("PASS test_path_plan (START_YAW=%d): grid mapping + %u plans x 8 stages (%u stage checks) verified against DFS oracle.\n",
            (int)NAV_START_YAW_DEG, (unsigned)total_plans, (unsigned)(total_plans * 8U));
 }

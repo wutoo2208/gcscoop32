@@ -8,15 +8,15 @@ int  car_move_speed = 50;
 int  a1 = 70;
 int  a  = 230;
 static float current_pos = 0.0f; 
-static float current_pos1 = 0.0f;  //Éı½µµÄÎ»ÖÃ
+static float current_pos1 = 0.0f;  //å‡é™çš„ä½ç½®
 double car_move_delay(float distance,uint16_t a_of_car,uint16_t speed_of_car,uint8_t direct);
 double shengjiang_move_delay(float quanshu,uint16_t a,uint16_t speed);
 void change_A(int a_in);
 void change_SNA1(int a,int speed);
 
 /**
- * @brief ½«µ×ÅÌÆ½ÒÆÓëĞı×ª·ÖÁ¿»»ËãÎªËÄ¸öµç»úµÄËÙ¶ÈÃüÁî²¢¾­ CAN ÏÂ·¢¡£
- * @note º¯ÊıÔÚ·¢ËÍµç»úÃüÁîÖ®¼äÊ¹ÓÃ¶ÌÑÓÊ±£¬²»Ó¦´ÓÖĞ¶Ï·şÎñ³ÌĞòµ÷ÓÃ¡£
+ * @brief å°†åº•ç›˜å¹³ç§»ä¸æ—‹è½¬åˆ†é‡æ¢ç®—ä¸ºå››ä¸ªç”µæœºçš„é€Ÿåº¦å‘½ä»¤å¹¶ç» CAN ä¸‹å‘ã€‚
+ * @note å‡½æ•°åœ¨å‘é€ç”µæœºå‘½ä»¤ä¹‹é—´ä½¿ç”¨çŸ­å»¶æ—¶ï¼Œä¸åº”ä»ä¸­æ–­æœåŠ¡ç¨‹åºè°ƒç”¨ã€‚
  */
 void car_move(int v_x,int v_y,int w)
 {
@@ -28,28 +28,28 @@ void car_move(int v_x,int v_y,int w)
 	speed[3] = -v_x + v_y-w;
 	speed[4] = +v_x + v_y+w;
 	if(speed[1]>=0){
-		Emm_V5_Vel_Control(2, 0, speed[1], a, false);//ÕıÏò
+		Emm_V5_Vel_Control(2, 0, speed[1], a, false);//æ­£å‘
 	}
 	else{
 	    Emm_V5_Vel_Control(2, 1, -speed[1], a, false);   
 	}
 	delay_ms(dt);
 	if(speed[2]>=0){
-		Emm_V5_Vel_Control(1, 1, speed[2], a, false);//ÕıÏò	
+		Emm_V5_Vel_Control(1, 1, speed[2], a, false);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Vel_Control(1, 0, -speed[2], a, false);  
 	}
 	delay_ms(dt);
 	if(speed[3]>=0){
-		Emm_V5_Vel_Control(3, 0, speed[3], a, false);//ÕıÏò	
+		Emm_V5_Vel_Control(3, 0, speed[3], a, false);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Vel_Control(3, 1, -speed[3], a, false);  
 	}
 	delay_ms(dt);
 	if(speed[4]>=0){
-		Emm_V5_Vel_Control(4, 1, speed[4], a, false);//ÕıÏò	
+		Emm_V5_Vel_Control(4, 1, speed[4], a, false);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Vel_Control(4, 0, -speed[4], a, false); 
@@ -57,41 +57,41 @@ void car_move(int v_x,int v_y,int w)
 	delay_ms(dt);
 }
 
-//ÊäÈëÎªxÖáĞèÒªÒÆ¶¯µÄ¾àÀë,µ¥Î»ÊÇmm
+//è¾“å…¥ä¸ºxè½´éœ€è¦ç§»åŠ¨çš„è·ç¦»,å•ä½æ˜¯mm
 void car_move_distance_x(float x)
 {
 	int speed[5];
 	int dt=5;
 	int v_x;
-	int quanshu = (double)ABS(x) * 10.5; //Êµ¼ÊµÄ×ª¶¯È¦Êı
+	int quanshu = (double)ABS(x) * 10.5; //å®é™…çš„è½¬åŠ¨åœˆæ•°
     v_x = car_move_speed*x/ABS(x);
 	speed[1] = +v_x ;
 	speed[2] = -v_x ;
 	speed[3] = -v_x ;
 	speed[4] = +v_x ;
 	if(speed[1]>=0){
-		Emm_V5_Pos_Control(2, 0, speed[1], a1, quanshu,false,true);//ÕıÏò
+		Emm_V5_Pos_Control(2, 0, speed[1], a1, quanshu,false,true);//æ­£å‘
 	}
 	else{
 	    Emm_V5_Pos_Control(2, 1, -speed[1], a1, quanshu,false,true);   
 	}
 	delay_ms(dt);
 	if(speed[2]>=0){
-		Emm_V5_Pos_Control(1, 1, speed[2], a1,quanshu,false, true);//ÕıÏò	
+		Emm_V5_Pos_Control(1, 1, speed[2], a1,quanshu,false, true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(1, 0, -speed[2], a1,quanshu,false,true);  
 	}
 	delay_ms(dt);
 	if(speed[3]>=0){
-		Emm_V5_Pos_Control(3, 0, speed[3], a1, quanshu,false,true);//ÕıÏò	
+		Emm_V5_Pos_Control(3, 0, speed[3], a1, quanshu,false,true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(3, 1, -speed[3], a1, quanshu,false,true);  
 	}
 	delay_ms(dt);
 	if(speed[4]>=0){
-		Emm_V5_Pos_Control(4, 1, speed[4], a1, quanshu,false,true);//ÕıÏò	
+		Emm_V5_Pos_Control(4, 1, speed[4], a1, quanshu,false,true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(4, 0, -speed[4], a1, quanshu,false,true); 
@@ -100,41 +100,41 @@ void car_move_distance_x(float x)
 	Emm_V5_Synchronous_motion(0x00);
 }
 
-//ÊäÈëÎªyÖáĞèÒªÒÆ¶¯µÄ¾àÀë,µ¥Î»ÊÇmm
+//è¾“å…¥ä¸ºyè½´éœ€è¦ç§»åŠ¨çš„è·ç¦»,å•ä½æ˜¯mm
 void car_move_distance_y(float y)
 {
 	int speed[5];
 	int dt=5;
 	int v_y;
-	int quanshu = (double)ABS(y) * 10.3; //Êµ¼ÊµÄ×ª¶¯È¦Êı
+	int quanshu = (double)ABS(y) * 10.3; //å®é™…çš„è½¬åŠ¨åœˆæ•°
     v_y = car_move_speed*y/ABS(y);
 	speed[1] = v_y;
 	speed[2] = v_y;
 	speed[3] = v_y;
 	speed[4] = v_y;
 	if(speed[1]>=0){
-		Emm_V5_Pos_Control(2, 0, speed[1], a1, quanshu,false,true);//ÕıÏò
+		Emm_V5_Pos_Control(2, 0, speed[1], a1, quanshu,false,true);//æ­£å‘
 	}
 	else{
 	    Emm_V5_Pos_Control(2, 1, -speed[1], a1, quanshu,false,true);   
 	}
 	delay_ms(dt);
 	if(speed[2]>=0){
-		Emm_V5_Pos_Control(1, 1, speed[2], a1,quanshu,false, true);//ÕıÏò	
+		Emm_V5_Pos_Control(1, 1, speed[2], a1,quanshu,false, true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(1, 0, -speed[2], a1,quanshu,false, true);  
 	}
 	delay_ms(dt);
 	if(speed[3]>=0){
-		Emm_V5_Pos_Control(3, 0, speed[3], a1, quanshu,false,true);//ÕıÏò	
+		Emm_V5_Pos_Control(3, 0, speed[3], a1, quanshu,false,true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(3, 1, -speed[3], a1, quanshu,false, true);  
 	}
 	delay_ms(dt);
 	if(speed[4]>=0){
-		Emm_V5_Pos_Control(4, 1, speed[4], a1, quanshu,false,true);//ÕıÏò	
+		Emm_V5_Pos_Control(4, 1, speed[4], a1, quanshu,false,true);//æ­£å‘	
 	}
 	else{
 	    Emm_V5_Pos_Control(4, 0, -speed[4], a1, quanshu,false,true); 
@@ -143,7 +143,7 @@ void car_move_distance_y(float y)
 	Emm_V5_Synchronous_motion(0x00);
 }
 
-//µ±y>0Ê±×óÒÆ
+//å½“y>0æ—¶å·¦ç§»
 void car_move1(float x,float y,int a_in,int car_speed)
 {
 	delay_ms1(10);
@@ -152,7 +152,7 @@ void car_move1(float x,float y,int a_in,int car_speed)
 	car_move_delay(y,a_in,car_speed,1);
 }
 
-//µ±x>0Ê±×óÒÆ
+//å½“x>0æ—¶å·¦ç§»
 void car_move2(float x,float y,int a_in,int car_speed)
 {
 	delay_ms1(10);
@@ -161,7 +161,7 @@ void car_move2(float x,float y,int a_in,int car_speed)
 	car_move_delay(x,a_in,car_speed,0);
 }
 
-//µ±y>0Ê±×óÒÆ//½öÖ´ĞĞÈÎÎñ£¬²»¼ÆÊ±
+//å½“y>0æ—¶å·¦ç§»//ä»…æ‰§è¡Œä»»åŠ¡ï¼Œä¸è®¡æ—¶
 void car_move3(float x,float y,int a_in,int car_speed)
 {
 	delay_ms1(10);
@@ -169,7 +169,7 @@ void car_move3(float x,float y,int a_in,int car_speed)
 	car_move_distance_y(-y);
 }
 
-//µ±x>0Ê±×óÒÆ//½öÖ´ĞĞÈÎÎñ£¬²»¼ÆÊ±
+//å½“x>0æ—¶å·¦ç§»//ä»…æ‰§è¡Œä»»åŠ¡ï¼Œä¸è®¡æ—¶
 void car_move4(float x,float y,int a_in,int car_speed)
 {
 	delay_ms1(10);
@@ -179,11 +179,11 @@ void car_move4(float x,float y,int a_in,int car_speed)
 
 
 /**
- * @brief ½«Éı½µÖáÒÆ¶¯µ½Ä¿±ê×ø±ê£¬²¢·µ»Ø¹©ÉÏ²ãµÈ´ıÊ¹ÓÃµÄ¹ÀËãÊ±³¤¡£
- * @param target_pos Éı½µÖáÄ¿±ê×ø±ê£¬µ±Ç°ÊµÏÖÏŞÖÆÔÚ 0~135¡£
- * @param speed µç»úËÙ¶È²ÎÊı£»@p accel Îªµç»ú¼ÓËÙ¶È²ÎÊı¡£
- * @return ¹ÀËãµÈ´ıÊ±¼ä£¬µ¥Î» ms¡£
- * @note Ô½½çÊ±µ±Ç°ÊµÏÖ»áÍ£ÁôÔÚ´íÎó´¦ÀíÑ­»·ÖĞ¡£
+ * @brief å°†å‡é™è½´ç§»åŠ¨åˆ°ç›®æ ‡åæ ‡ï¼Œå¹¶è¿”å›ä¾›ä¸Šå±‚ç­‰å¾…ä½¿ç”¨çš„ä¼°ç®—æ—¶é•¿ã€‚
+ * @param target_pos å‡é™è½´ç›®æ ‡åæ ‡ï¼Œå½“å‰å®ç°é™åˆ¶åœ¨ 0~135ã€‚
+ * @param speed ç”µæœºé€Ÿåº¦å‚æ•°ï¼›@p accel ä¸ºç”µæœºåŠ é€Ÿåº¦å‚æ•°ã€‚
+ * @return ä¼°ç®—ç­‰å¾…æ—¶é—´ï¼Œå•ä½ msã€‚
+ * @note è¶Šç•Œæ—¶å½“å‰å®ç°ä¼šåœç•™åœ¨é”™è¯¯å¤„ç†å¾ªç¯ä¸­ã€‚
  */
 double shengjiang_control(int target_pos, uint16_t speed, uint8_t accel)
 {   
@@ -194,32 +194,32 @@ double shengjiang_control(int target_pos, uint16_t speed, uint8_t accel)
         OLED_ShowString(1, 1, "error:OUT");
         while(1){}
     }
-	delay_ms1(10);//·ÅÖÃ¶ÂÈûcanÍ¨ĞÅ
-	   // ¼ÆËãĞèÒªÒÆ¶¯µÄ¾àÀëºÍ·½Ïò
+	delay_ms1(10);//æ”¾ç½®å µå¡cané€šä¿¡
+	   // è®¡ç®—éœ€è¦ç§»åŠ¨çš„è·ç¦»å’Œæ–¹å‘
 	int move_distance = target_pos - current_pos1;
     uint8_t dir = (move_distance > 0) ? 0 : 1;
     
-    // ¼ÆËãĞèÒªµÄÂö³åÊı£¨È¡¾ø¶ÔÖµ£©
+    // è®¡ç®—éœ€è¦çš„è„‰å†²æ•°ï¼ˆå–ç»å¯¹å€¼ï¼‰
     uint32_t pulses = (uint32_t)(ABS(move_distance) * 80);
 
-    // Ö´ĞĞÔË¶¯¿ØÖÆ
+    // æ‰§è¡Œè¿åŠ¨æ§åˆ¶
 	if(target_pos != current_pos1){
 		Emm_V5_Pos_Control(5, dir, speed, accel, pulses, false, false);
 	}
     shengjiang_move_delay(2*pulses, accel, speed);
 
-    // ¸üĞÂµ±Ç°Î»ÖÃ
+    // æ›´æ–°å½“å‰ä½ç½®
     current_pos1 = target_pos;
 	return shengjiang_move_delay(1.0f*pulses, accel, speed);
 }
 
 
 /*
-	dir = 0Ê±£¬ÏòÇ°ÔË¶¯,¾àÀë²»ÄÜ³¬¹ı60mm
-	dir = 1Ê±£¬ÏòºóÔË¶¯,¾àÀë²»ÄÜ³¬¹ı120mm
-	25.465Âö³å´ó¸Å¶ÔÓ¦1mm
-	ÒÔ×î¸ß´¦Îª»ù×¼
-	»¬µÀ×î³¤
+	dir = 0æ—¶ï¼Œå‘å‰è¿åŠ¨,è·ç¦»ä¸èƒ½è¶…è¿‡60mm
+	dir = 1æ—¶ï¼Œå‘åè¿åŠ¨,è·ç¦»ä¸èƒ½è¶…è¿‡120mm
+	25.465è„‰å†²å¤§æ¦‚å¯¹åº”1mm
+	ä»¥æœ€é«˜å¤„ä¸ºåŸºå‡†
+	æ»‘é“æœ€é•¿
 */
 double pingtui_control(float target_pos, uint16_t speed, uint8_t accel)
 {   
@@ -227,37 +227,37 @@ double pingtui_control(float target_pos, uint16_t speed, uint8_t accel)
         OLED_ShowString(1, 1, "error:OUT");
         while(1){}
     }
-	delay_ms1(10);//·ÅÖÃ¶ÂÈûcanÍ¨ĞÅ
-	   // ¼ÆËãĞèÒªÒÆ¶¯µÄ¾àÀëºÍ·½Ïò
+	delay_ms1(10);//æ”¾ç½®å µå¡cané€šä¿¡
+	   // è®¡ç®—éœ€è¦ç§»åŠ¨çš„è·ç¦»å’Œæ–¹å‘
     float move_distance = target_pos - current_pos;
-    uint8_t dir = (move_distance > 0) ? 0 : 1; // 0=ÏòÇ°(ÉÏÉı), 1=Ïòºó(ÏÂ½µ)
+    uint8_t dir = (move_distance > 0) ? 0 : 1; // 0=å‘å‰(ä¸Šå‡), 1=å‘å(ä¸‹é™)
     
-    // ¼ÆËãĞèÒªµÄÂö³åÊı£¨È¡¾ø¶ÔÖµ£©
+    // è®¡ç®—éœ€è¦çš„è„‰å†²æ•°ï¼ˆå–ç»å¯¹å€¼ï¼‰
     uint32_t pulses = (uint32_t)(fabs(move_distance) * 25.465f);
 
-    // Ö´ĞĞÔË¶¯¿ØÖÆ
+    // æ‰§è¡Œè¿åŠ¨æ§åˆ¶
 	if(target_pos != current_pos){
 		Emm_V5_Pos_Control(6, dir, speed, accel, pulses, false, false);
 	}
     shengjiang_move_delay(2*pulses, accel, speed);
 
-    // ¸üĞÂµ±Ç°Î»ÖÃ
+    // æ›´æ–°å½“å‰ä½ç½®
     current_pos = target_pos;
 	return shengjiang_move_delay(1.0f*pulses, accel, speed);
 }
 
-/** @brief ÃüÁîÆ½ÍÆÖá»Øµ½³ÌĞò×ø±êÁãÎ»¡£ */
+/** @brief å‘½ä»¤å¹³æ¨è½´å›åˆ°ç¨‹åºåæ ‡é›¶ä½ã€‚ */
 void pingtui_reset(void)
 {   
 	pingtui_control(0.0f,1000,200);
 }
 
 /*
-	//0´ú±íxÖá
-	//1´ú±íyÖá
-	¸ù¾İÊäÈëµÄËÙ¶ÈºÍ¼ÓËÙ¶ÈºÍÂ·³Ì
-	delayÒ»¶¨µÄÊ±¼ä£¬ÓÃÀ´¿Õ¹ıÁ½¸öÁ¬ĞøµÄÎ»ÖÃ×ø±êÖ¸Áî
-	·ÅÖÃÇ°ºóÖ¸ÁîµÄ¸²¸Ç
+	//0ä»£è¡¨xè½´
+	//1ä»£è¡¨yè½´
+	æ ¹æ®è¾“å…¥çš„é€Ÿåº¦å’ŒåŠ é€Ÿåº¦å’Œè·¯ç¨‹
+	delayä¸€å®šçš„æ—¶é—´ï¼Œç”¨æ¥ç©ºè¿‡ä¸¤ä¸ªè¿ç»­çš„ä½ç½®åæ ‡æŒ‡ä»¤
+	æ”¾ç½®å‰åæŒ‡ä»¤çš„è¦†ç›–
 */
 double car_move_delay(float distance,uint16_t a_of_car,uint16_t speed_of_car,uint8_t direct)
 {	
@@ -283,9 +283,9 @@ double car_move_delay(float distance,uint16_t a_of_car,uint16_t speed_of_car,uin
 
 
 /*
-	¸ù¾İÊäÈëµÄËÙ¶ÈºÍ¼ÓËÙ¶ÈºÍÂ·³Ì
-	delayÒ»¶¨µÄÊ±¼ä£¬ÓÃÀ´¿Õ¹ıÁ½¸öÁ¬ĞøµÄÎ»ÖÃ×ø±êÖ¸Áî
-	·ÅÖÃÇ°ºóÖ¸ÁîµÄ¸²¸Ç
+	æ ¹æ®è¾“å…¥çš„é€Ÿåº¦å’ŒåŠ é€Ÿåº¦å’Œè·¯ç¨‹
+	delayä¸€å®šçš„æ—¶é—´ï¼Œç”¨æ¥ç©ºè¿‡ä¸¤ä¸ªè¿ç»­çš„ä½ç½®åæ ‡æŒ‡ä»¤
+	æ”¾ç½®å‰åæŒ‡ä»¤çš„è¦†ç›–
 */
 double shengjiang_move_delay(float quanshu,uint16_t a,uint16_t speed)
 {	
@@ -299,15 +299,15 @@ double shengjiang_move_delay(float quanshu,uint16_t a,uint16_t speed)
 		time = 1000 * (quanshu-quanshu_fenjie)/(320*speed/6) + time_fenjie;
 	}
 	time = time * 0.5f;
-	if(ABS(time) <= 200){time = 200;}//×îÉÙÒ²ÒªµÈ´ı200ms
+	if(ABS(time) <= 200){time = 200;}//æœ€å°‘ä¹Ÿè¦ç­‰å¾…200ms
 //	delay_ms1((int)time);
 	return time;
 }
 
 
 /***************************
-	¸Ä±äPID_moveµÄËÙ¶È´óĞ¡
-	ÊäÈëÎª¼ÓËÙ¶ÈµÄ´óĞ¡
+	æ”¹å˜PID_moveçš„é€Ÿåº¦å¤§å°
+	è¾“å…¥ä¸ºåŠ é€Ÿåº¦çš„å¤§å°
 ****************************/
 void change_A(int a_in)
 {
@@ -316,8 +316,8 @@ void change_A(int a_in)
 
 
 /******************************
-	¸Ä±äcar_moveµÄ¼ÓËÙ¶ÈºÍËÙ¶È´óĞ¡
-	Ç°ÃæÊäÈë¼ÓËÙ¶È£¬ºóÃæÊäÈëËÙ¶È
+	æ”¹å˜car_moveçš„åŠ é€Ÿåº¦å’Œé€Ÿåº¦å¤§å°
+	å‰é¢è¾“å…¥åŠ é€Ÿåº¦ï¼Œåé¢è¾“å…¥é€Ÿåº¦
 *******************************/
 void change_SNA1(int a,int speed)
 {

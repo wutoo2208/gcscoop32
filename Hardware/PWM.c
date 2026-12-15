@@ -5,104 +5,104 @@
 #include "delay.h"
 
 typedef struct {
-    float start_angle;    	//´ÓÊ²Ã´½Ç¶È¿ªÊ¼
-    float target_angle;	  	//Ä¿±êÊÇĞı×ª¶àÉÙ½Ç¶È
-    float current_angle;  	//µ±Ç°µÄ½Ç¶ÈÊÇ¶àÉÙ
-    int moving_flag;    // ²åÖµ¸üĞÂ±êÖ¾£¬1: ÕıÔÚÔË¶¯£»0: ¿ÕÏĞ
-    float t;            // Ê±¼ä±äÁ¿£¬ÓÃÓÚ²åÖµ¼ÆËã
-	float time;		  //Õû¸ö²åÖµÔË¶¯ËùĞèµÄÊ±¼ä
-    void (*SetServoAngle)(float angle);  // ÉèÖÃµ±Ç°½Ç¶ÈµÄº¯ÊıÖ¸Õë
+    float start_angle;    	//ä»ä»€ä¹ˆè§’åº¦å¼€å§‹
+    float target_angle;	  	//ç›®æ ‡æ˜¯æ—‹è½¬å¤šå°‘è§’åº¦
+    float current_angle;  	//å½“å‰çš„è§’åº¦æ˜¯å¤šå°‘
+    int moving_flag;    // æ’å€¼æ›´æ–°æ ‡å¿—ï¼Œ1: æ­£åœ¨è¿åŠ¨ï¼›0: ç©ºé—²
+    float t;            // æ—¶é—´å˜é‡ï¼Œç”¨äºæ’å€¼è®¡ç®—
+	float time;		  //æ•´ä¸ªæ’å€¼è¿åŠ¨æ‰€éœ€çš„æ—¶é—´
+    void (*SetServoAngle)(float angle);  // è®¾ç½®å½“å‰è§’åº¦çš„å‡½æ•°æŒ‡é’ˆ
 } Servo_t;
 
 Servo_t yuantai = {102.1f	,102.1f,102.1f, 0, 0, 0, Servo_SetAngle4_yuntai};
 Servo_t zhuashou = {60, 60, 60, 0, 0, 0, Servo_SetAngle2_zhuashou};
 Servo_t wukuaipingtai = {20.0f, 20.0f, 20.0f, 0, 0, 0,Servo_SetAngle3_wukuaipingtai};
 
-/** @brief ³õÊ¼»¯ TIM2 µÄ¶æ»ú PWM Í¨µÀ¼°ÖÜÆÚ¸üĞÂÖĞ¶Ï¡£ */
+/** @brief åˆå§‹åŒ– TIM2 çš„èˆµæœº PWM é€šé“åŠå‘¨æœŸæ›´æ–°ä¸­æ–­ã€‚ */
 void PWM_Init(void)
 {
-	/* ¿ªÆôÊ±ÖÓ */
-	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2, ENABLE);			// ¿ªÆôTIM2µÄÊ±ÖÓ
-	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);			// ¿ªÆôGPIOAµÄÊ±ÖÓ
+	/* å¼€å¯æ—¶é’Ÿ */
+	RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2, ENABLE);			// å¼€å¯TIM2çš„æ—¶é’Ÿ
+	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE);			// å¼€å¯GPIOAçš„æ—¶é’Ÿ
 	
-	/* GPIO³õÊ¼»¯ */
+	/* GPIOåˆå§‹åŒ– */
 	GPIO_InitTypeDef GPIO_InitStructure;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;					// ¸´ÓÃÄ£Ê½
-	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3; // ÅäÖÃPA1, PA2, PA3
+	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;					// å¤ç”¨æ¨¡å¼
+	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3; // é…ç½®PA1, PA2, PA3
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;					// ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;				// ²»Ê¹ÓÃÉÏÏÂÀ­µç×è
-	GPIO_Init(GPIOA, &GPIO_InitStructure);							// ³õÊ¼»¯GPIOA
+	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;					// æ¨æŒ½è¾“å‡º
+	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL;				// ä¸ä½¿ç”¨ä¸Šä¸‹æ‹‰ç”µé˜»
+	GPIO_Init(GPIOA, &GPIO_InitStructure);							// åˆå§‹åŒ–GPIOA
 	
-	// ÅäÖÃGPIO¸´ÓÃ¹¦ÄÜÎªTIM2
+	// é…ç½®GPIOå¤ç”¨åŠŸèƒ½ä¸ºTIM2
 	GPIO_PinAFConfig(GPIOA, GPIO_PinSource1, GPIO_AF_TIM2);  // PA1 -> TIM2_CH2
 	GPIO_PinAFConfig(GPIOA, GPIO_PinSource2, GPIO_AF_TIM2);  // PA2 -> TIM2_CH3
 	GPIO_PinAFConfig(GPIOA, GPIO_PinSource3, GPIO_AF_TIM2);  // PA3 -> TIM2_CH4
 
-	/* ÅäÖÃÊ±ÖÓÔ´ */
-	TIM_InternalClockConfig(TIM2);		// Ñ¡ÔñTIM2ÎªÄÚ²¿Ê±ÖÓ
+	/* é…ç½®æ—¶é’Ÿæº */
+	TIM_InternalClockConfig(TIM2);		// é€‰æ‹©TIM2ä¸ºå†…éƒ¨æ—¶é’Ÿ
 	
-	/* Ê±»ùµ¥Ôª³õÊ¼»¯ */
+	/* æ—¶åŸºå•å…ƒåˆå§‹åŒ– */
 	TIM_TimeBaseInitTypeDef TIM_TimeBaseInitStructure;				
-	TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;     // Ê±ÖÓ·ÖÆµ£¬Ñ¡Ôñ²»·ÖÆµ
-	TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // ¼ÆÊıÆ÷Ä£Ê½£¬Ñ¡ÔñÏòÉÏ¼ÆÊı
-	TIM_TimeBaseInitStructure.TIM_Period = 20000 - 1;				// ¼ÆÊıÖÜÆÚ£¬¼´ARRµÄÖµ£¬¿ØÖÆPWMÖÜÆÚ
-	TIM_TimeBaseInitStructure.TIM_Prescaler = 84 - 1;				// Ô¤·ÖÆµÆ÷£¬¿ØÖÆPWMÆµÂÊ
-	TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // ÖØ¸´¼ÆÊıÆ÷
-	TIM_TimeBaseInit(TIM2, &TIM_TimeBaseInitStructure);             // ³õÊ¼»¯TIM2Ê±»ùµ¥Ôª
+	TIM_TimeBaseInitStructure.TIM_ClockDivision = TIM_CKD_DIV1;     // æ—¶é’Ÿåˆ†é¢‘ï¼Œé€‰æ‹©ä¸åˆ†é¢‘
+	TIM_TimeBaseInitStructure.TIM_CounterMode = TIM_CounterMode_Up; // è®¡æ•°å™¨æ¨¡å¼ï¼Œé€‰æ‹©å‘ä¸Šè®¡æ•°
+	TIM_TimeBaseInitStructure.TIM_Period = 20000 - 1;				// è®¡æ•°å‘¨æœŸï¼Œå³ARRçš„å€¼ï¼Œæ§åˆ¶PWMå‘¨æœŸ
+	TIM_TimeBaseInitStructure.TIM_Prescaler = 84 - 1;				// é¢„åˆ†é¢‘å™¨ï¼Œæ§åˆ¶PWMé¢‘ç‡
+	TIM_TimeBaseInitStructure.TIM_RepetitionCounter = 0;            // é‡å¤è®¡æ•°å™¨
+	TIM_TimeBaseInit(TIM2, &TIM_TimeBaseInitStructure);             // åˆå§‹åŒ–TIM2æ—¶åŸºå•å…ƒ
 	
-	/* Êä³ö±È½Ï³õÊ¼»¯ */ 
+	/* è¾“å‡ºæ¯”è¾ƒåˆå§‹åŒ– */ 
 	TIM_OCInitTypeDef TIM_OCInitStructure;							
 	TIM_OCStructInit(&TIM_OCInitStructure);                         
 	
-	// ÅäÖÃÍ¨µÀ
-	TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;               // Êä³ö±È½ÏÄ£Ê½£¬Ñ¡ÔñPWMÄ£Ê½1
-	TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;       // Êä³ö¼«ĞÔ£¬Ñ¡ÔñÎª¸ß
-	TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;   // Êä³öÊ¹ÄÜ
-	TIM_OCInitStructure.TIM_Pulse = 0;							    // ÉèÖÃÕ¼¿Õ±È
-	TIM_OC2Init(TIM2, &TIM_OCInitStructure);                        // ³õÊ¼»¯TIM2µÄÊä³ö±È½ÏÍ¨µÀ2
-	TIM_OC3Init(TIM2, &TIM_OCInitStructure);                        // ³õÊ¼»¯TIM2µÄÊä³ö±È½ÏÍ¨µÀ3
-	TIM_OC4Init(TIM2, &TIM_OCInitStructure);                        // ³õÊ¼»¯TIM2µÄÊä³ö±È½ÏÍ¨µÀ4
+	// é…ç½®é€šé“
+	TIM_OCInitStructure.TIM_OCMode = TIM_OCMode_PWM1;               // è¾“å‡ºæ¯”è¾ƒæ¨¡å¼ï¼Œé€‰æ‹©PWMæ¨¡å¼1
+	TIM_OCInitStructure.TIM_OCPolarity = TIM_OCPolarity_High;       // è¾“å‡ºææ€§ï¼Œé€‰æ‹©ä¸ºé«˜
+	TIM_OCInitStructure.TIM_OutputState = TIM_OutputState_Enable;   // è¾“å‡ºä½¿èƒ½
+	TIM_OCInitStructure.TIM_Pulse = 0;							    // è®¾ç½®å ç©ºæ¯”
+	TIM_OC2Init(TIM2, &TIM_OCInitStructure);                        // åˆå§‹åŒ–TIM2çš„è¾“å‡ºæ¯”è¾ƒé€šé“2
+	TIM_OC3Init(TIM2, &TIM_OCInitStructure);                        // åˆå§‹åŒ–TIM2çš„è¾“å‡ºæ¯”è¾ƒé€šé“3
+	TIM_OC4Init(TIM2, &TIM_OCInitStructure);                        // åˆå§‹åŒ–TIM2çš„è¾“å‡ºæ¯”è¾ƒé€šé“4
     
 	NVIC_InitTypeDef NVIC_InitStructure;
-    // ÅäÖÃNVIC
+    // é…ç½®NVIC
     NVIC_InitStructure.NVIC_IRQChannel = TIM2_IRQn;
     NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 1;
     NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1;
     NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
     NVIC_Init(&NVIC_InitStructure);
 	
-	/* TIMÊ¹ÄÜ */
-	TIM_Cmd(TIM2, ENABLE);			// Ê¹ÄÜTIM2£¬¶¨Ê±Æ÷¿ªÊ¼ÔËĞĞ
-	TIM_SetCompare2(TIM2, 944);		// ×¥ÊÖ
-	TIM_SetCompare3(TIM2, 648);		// Îï¿éÆ½Ì¨
-	TIM_SetCompare4(TIM2, 1067	);		// ÔÆÌ¨
+	/* TIMä½¿èƒ½ */
+	TIM_Cmd(TIM2, ENABLE);			// ä½¿èƒ½TIM2ï¼Œå®šæ—¶å™¨å¼€å§‹è¿è¡Œ
+	TIM_SetCompare2(TIM2, 944);		// æŠ“æ‰‹
+	TIM_SetCompare3(TIM2, 648);		// ç‰©å—å¹³å°
+	TIM_SetCompare4(TIM2, 1067	);		// äº‘å°
 	TIM_ITConfig(TIM2, TIM_IT_Update, ENABLE);
 }
 
 void PWM_SetCompare2(uint16_t Compare)
 {
-	TIM_SetCompare2(TIM2, Compare);		// ÉèÖÃCCR2µÄÖµ
+	TIM_SetCompare2(TIM2, Compare);		// è®¾ç½®CCR2çš„å€¼
 }
 
 void PWM_SetCompare3(uint16_t Compare)
 {
-	TIM_SetCompare3(TIM2, Compare);		// ÉèÖÃCCR3µÄÖµ
+	TIM_SetCompare3(TIM2, Compare);		// è®¾ç½®CCR3çš„å€¼
 }
 
 void PWM_SetCompare4(uint16_t Compare)
 {
-	TIM_SetCompare4(TIM2, Compare);		// ÉèÖÃCCR4µÄÖµ
+	TIM_SetCompare4(TIM2, Compare);		// è®¾ç½®CCR4çš„å€¼
 }
 
-// ¹«¹²º¯Êı£ºÉèÖÃÄ¿±ê½Ç¶È£¨Ïà¶Ô±ä»¯Á¿£©********
+// å…¬å…±å‡½æ•°ï¼šè®¾ç½®ç›®æ ‡è§’åº¦ï¼ˆç›¸å¯¹å˜åŒ–é‡ï¼‰********
 void set_servo_angle(Servo_t *servo, float target)
 {
     servo->target_angle = target;
     servo->moving_flag = 1;
 }
 
-// ²åÖµº¯Êı
+// æ’å€¼å‡½æ•°
 float interpolate(float start, float target, float t) {
     if (t < 200) {
         return (25.0f / 8.0f) * target * pow(t / 1000.0f, 2) + start;
@@ -115,7 +115,7 @@ float interpolate(float start, float target, float t) {
     }
 }
 
-// ²åÖµ¸üĞÂº¯Êı
+// æ’å€¼æ›´æ–°å‡½æ•°
 void servo_update(Servo_t *servo) {
 	double tau,s;
     if (servo->moving_flag == 1) {
@@ -139,9 +139,9 @@ void servo_update(Servo_t *servo) {
 }
 
 
-//278¶ÈÎª×¥Îï¿éµÄÎ»ÖÃ
-//???¶ÈÎª·ÅÖÃµ½Îï¿éÆ½Ì¨µÄÎ»ÖÃ
-//77.4¶ÈÎª³õÊ¼Î»ÖÃ
+//278åº¦ä¸ºæŠ“ç‰©å—çš„ä½ç½®
+//???åº¦ä¸ºæ”¾ç½®åˆ°ç‰©å—å¹³å°çš„ä½ç½®
+//77.4åº¦ä¸ºåˆå§‹ä½ç½®
 void set_yuantai_Angle(float target, float time){
     Servo_t *servo = &yuantai;
 	target -=7.9f;
@@ -151,21 +151,21 @@ void set_yuantai_Angle(float target, float time){
     servo->target_angle = target;
 	servo->time = time;
     servo->moving_flag = 1;
-	// µÈ´ıÔË¶¯Íê³É£¬×¢ÒâÕâÀï¸ÄÎªµÈ´ımoving_flagÎª0
+	// ç­‰å¾…è¿åŠ¨å®Œæˆï¼Œæ³¨æ„è¿™é‡Œæ”¹ä¸ºç­‰å¾…moving_flagä¸º0
 //    while(servo->moving_flag != 0){}
 //    delay_ms1(50);
 }
 
-//2.7¶ÈÎª³õÊ¼Î»ÖÃ
-//10¶ÈÎª×¥Îï¿éµÄÎ»ÖÃ
-//60¶ÈÕÅ¿ª¼Ğ×¦
+//2.7åº¦ä¸ºåˆå§‹ä½ç½®
+//10åº¦ä¸ºæŠ“ç‰©å—çš„ä½ç½®
+//60åº¦å¼ å¼€å¤¹çˆª
 void set_zhuashou_Angle(float target, float time){
 	target -=1.0f; 
     Servo_t *servo = &zhuashou;
     servo->target_angle = target;
 	servo->time = time;
     servo->moving_flag = 1;
-    // µÈ´ıÔË¶¯Íê³É£¬×¢ÒâÕâÀï¸ÄÎªµÈ´ımoving_flagÎª0
+    // ç­‰å¾…è¿åŠ¨å®Œæˆï¼Œæ³¨æ„è¿™é‡Œæ”¹ä¸ºç­‰å¾…moving_flagä¸º0
     while(servo->moving_flag != 0){}
     delay_ms1(30);
 }
@@ -180,21 +180,21 @@ void set_zhuashou_he(void)
 	set_zhuashou_Angle(45.0f,300);
 }	
 	
-//20.0f¶È·ÅÖÃÎï¿éÒ»
-//20.0f+113.0f¶È·ÅÖÃÎï¿é¶ş
-//20.0f+113.0f+117.0f¶È·ÅÖÃÎï¿éÈı
+//20.0fåº¦æ”¾ç½®ç‰©å—ä¸€
+//20.0f+113.0fåº¦æ”¾ç½®ç‰©å—äºŒ
+//20.0f+113.0f+117.0fåº¦æ”¾ç½®ç‰©å—ä¸‰
 void set_wukuaipingtai_Angle(float target, float time){
 	target -=0.0f; 
     Servo_t *servo = &wukuaipingtai;
     servo->target_angle = target;
 	servo->time = time;
     servo->moving_flag = 1;
-    // µÈ´ıÔË¶¯Íê³É£¬×¢ÒâÕâÀï¸ÄÎªµÈ´ımoving_flagÎª0
+    // ç­‰å¾…è¿åŠ¨å®Œæˆï¼Œæ³¨æ„è¿™é‡Œæ”¹ä¸ºç­‰å¾…moving_flagä¸º0
 //    while(servo->moving_flag != 0){}
 //    delay_ms1(50);
 }
 
-/** @brief °´Î»ÖÃ±àºÅ 1~3 ½«Îï¿éÆ½Ì¨¶æ»ú×ªµ½¶ÔÓ¦·ÅÖÃÎ»¡£ */
+/** @brief æŒ‰ä½ç½®ç¼–å· 1~3 å°†ç‰©å—å¹³å°èˆµæœºè½¬åˆ°å¯¹åº”æ”¾ç½®ä½ã€‚ */
 void set_wukuaipingtai_weizhi(int pos)
 {
 	if(pos == 0x01){
@@ -207,10 +207,10 @@ void set_wukuaipingtai_weizhi(int pos)
 }
 
 
-// Í³Ò»µ÷ÓÃÈı¸öËÅ·şµÄ¸üĞÂº¯Êı
+// ç»Ÿä¸€è°ƒç”¨ä¸‰ä¸ªä¼ºæœçš„æ›´æ–°å‡½æ•°
 void TIM2_IRQHandler(void) {
     if (TIM_GetITStatus(TIM2, TIM_IT_Update) != RESET) {
-        // ·Ö±ğ¸üĞÂÈı¸öËÅ·şµÄ²åÖµ
+        // åˆ†åˆ«æ›´æ–°ä¸‰ä¸ªä¼ºæœçš„æ’å€¼
         servo_update(&yuantai);
         servo_update(&zhuashou);
         servo_update(&wukuaipingtai);
@@ -219,17 +219,17 @@ void TIM2_IRQHandler(void) {
     }
 }
 
-/*Ç°Èı¸ö²ÎÊı·Ö±ğÎª
-	Æ½ÍÆµÄÄ¿±êÎ»ÖÃ£º65.0f µ½ -122.0 Ö®¼ä
-	Æ½ÍÆµÄËÙ¶È£º 1000 rpm
-	Æ½ÍÆµÄ¼ÓËÙ¶È£º200rpm
-  ÖĞ¼äÈı¸ö²ÎÊı·Ö±ğÎª
-	Éı½µµÄÄ¿±êÎ»ÖÃ£º0.0f µ½ 130.0f
-	Éı½µµÄËÙ¶È£º1000 rpm
-	Éı½µµÄ¼ÓËÙ¶È£º200 rpm
-  ×îºóÁ½¸ö²ÎÊı·Ö±ğÎª
-	ÔÆÌ¨µÄÄ¿±êÎ»ÖÃ£º0 µ½ 360
-	ÔÆÌ¨µÄ×ªËÙ£º13×óÓÒ
+/*å‰ä¸‰ä¸ªå‚æ•°åˆ†åˆ«ä¸º
+	å¹³æ¨çš„ç›®æ ‡ä½ç½®ï¼š65.0f åˆ° -122.0 ä¹‹é—´
+	å¹³æ¨çš„é€Ÿåº¦ï¼š 1000 rpm
+	å¹³æ¨çš„åŠ é€Ÿåº¦ï¼š200rpm
+  ä¸­é—´ä¸‰ä¸ªå‚æ•°åˆ†åˆ«ä¸º
+	å‡é™çš„ç›®æ ‡ä½ç½®ï¼š0.0f åˆ° 130.0f
+	å‡é™çš„é€Ÿåº¦ï¼š1000 rpm
+	å‡é™çš„åŠ é€Ÿåº¦ï¼š200 rpm
+  æœ€åä¸¤ä¸ªå‚æ•°åˆ†åˆ«ä¸º
+	äº‘å°çš„ç›®æ ‡ä½ç½®ï¼š0 åˆ° 360
+	äº‘å°çš„è½¬é€Ÿï¼š13å·¦å³
 
 */
 int move_all(float target_pos, uint16_t speed, uint8_t accel,float target_pos1, uint16_t speed1, uint8_t accel1,float target, float speed_of_yuntai)
@@ -261,9 +261,9 @@ int move_all(float target_pos, uint16_t speed, uint8_t accel,float target_pos1, 
 
 
 /**
- * @brief Í¬Ê±ÏÂ·¢Æ½ÍÆ¡¢Éı½µºÍÔÆÌ¨Ä¿±ê£¬²¢·µ»ØÔ¤¼Æ×î³¤ÔË¶¯Ê±³¤¡£
- * @return ¹ÀËãÊ±³¤£¬µ¥Î» ms£»±¾º¯Êı²»Ö´ĞĞÓë move_all ÏàÍ¬µÄÄ©Î²µÈ´ı¡£
- * @note µ±Ç°ÊµÏÖ»á¸²¸Ç²¿·ÖËÙ¶È/¼ÓËÙ¶ÈÈë²Î£¬speed_of_yuntai Î´²ÎÓë¼ÆËã¡£
+ * @brief åŒæ—¶ä¸‹å‘å¹³æ¨ã€å‡é™å’Œäº‘å°ç›®æ ‡ï¼Œå¹¶è¿”å›é¢„è®¡æœ€é•¿è¿åŠ¨æ—¶é•¿ã€‚
+ * @return ä¼°ç®—æ—¶é•¿ï¼Œå•ä½ msï¼›æœ¬å‡½æ•°ä¸æ‰§è¡Œä¸ move_all ç›¸åŒçš„æœ«å°¾ç­‰å¾…ã€‚
+ * @note å½“å‰å®ç°ä¼šè¦†ç›–éƒ¨åˆ†é€Ÿåº¦/åŠ é€Ÿåº¦å…¥å‚ï¼Œspeed_of_yuntai æœªå‚ä¸è®¡ç®—ã€‚
  */
 int move_all1(float target_pos, uint16_t speed, uint8_t accel,float target_pos1, uint16_t speed1, uint8_t accel1,float target, float speed_of_yuntai)
 {	

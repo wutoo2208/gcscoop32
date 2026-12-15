@@ -2,12 +2,24 @@
 #define NAV2027_NAV_CONFIG_H
 
 /*
+ * ============================================================================
  * 2027 智能搬运赛项统一配置头文件（Nav2027 模块公共参数中心）
- * --------------------------------------------------------------------------
- * 说明：
- * 1. 本文件仅包含常量宏，不依赖 STM32 外设头文件，可在 Keil(ARMCC) 与
- *    宿主机 GCC 仿真中共同使用。
- * 2. 实物装车或测试小车到位后，只需集中修改本文件中的标定/外设参数。
+ * ============================================================================
+ * 场地与硬件布局速览（俯视图，右上角原点 (0,0)，X+向左，Y+向下，单位 mm）：
+ *
+ *   (2400,0) <--- E8 --- N4(原料) <--- E3 --- N0(1区出口) <--- [1号区 300x300]
+ *      |                   |                    |
+ *     E11                 E6                   E1
+ *      v                   v                    v
+ *   N6(暂存) <-- E9 --- N5(中心) <---- E4 --- N1(扫码区)
+ *      |                   |                    |
+ *     E12                 E7                   E2
+ *      v                   v                    v
+ *   (2400,2400)         N3(加工) <---- E5 --- N2(2区出口) <--- [2号区 300x300]
+ *
+ * 外设总览：USART3(PB10/11 @1Mbps)=思岚S2 | UART4(PC10/11 @921600/115200)=里程计
+ *           CAN1(PA11/12)=四轮Emm_V5  | PC9=唯一启动键 | PE2=选区拨码 | USART6=串口屏
+ * ============================================================================
  */
 
 #define NAV_PI_F                    3.14159265358979323846f
@@ -18,13 +30,13 @@
 #define NAV_GRID_CELL_SIZE_MM       480.0f
 #define NAV_GRID_COUNT              25
 
-/* 默认车体投影包络：0度（车头朝地图Y+）时 X向275mm、Y向300mm（可按实车修改） */
+/* 默认车体投影包络：0度（车头朝地图Y+）时 X向275mm、Y向300mm（实车装完线束后实测修改） */
 #define NAV_ROBOT_SIZE_X_MM         275.0f
 #define NAV_ROBOT_SIZE_Y_MM         300.0f
 
 /* 起停区编号 */
-#define NAV_START_ZONE_1            1U
-#define NAV_START_ZONE_2            2U
+#define NAV_START_ZONE_1            1
+#define NAV_START_ZONE_2            2
 
 /*
  * 起始摆车朝向配置（相对于地图Y+向下=0度，逆时针为正）
@@ -77,10 +89,7 @@
 #define NAV_NODE8_X_MM              2030
 #define NAV_NODE8_Y_MM              2030
 
-/*
- * 各工位对接航向角（可随正式车机械臂/相机安装面调整）
- * 约定：0度时车头朝Y+，车右侧朝X+（原料/加工/暂存分别位于不同方向）
- */
+/* 各工位对接航向角（可随正式车机械臂/相机安装面调整） */
 #define NAV_DOCK_YAW_QRCODE_DEG     0.0f
 #define NAV_DOCK_YAW_RAW_DEG        (-90.0f)
 #define NAV_DOCK_YAW_PROCESS_DEG    90.0f
@@ -100,29 +109,30 @@
 #define NAV_TURN_IGNORE_DEG         5.0f
 
 /* ==================== 3. 思岚 RPLIDAR S2 直连扫障参数 ==================== */
-#define NAV_RADAR_ENABLED_DEFAULT   1U
+#define NAV_RADAR_ENABLED_DEFAULT   1
 #define NAV_RADAR_BAUDRATE          1000000U
-/* 注意规则P25：15秒无移动判停；扫描超时必须严格远小于15s */
+/* 规则P25：15秒无移动判停；扫描超时必须严格远小于15秒 */
 #define NAV_RADAR_SCAN_TIMEOUT_MS   4500U
-#define NAV_RADAR_TARGET_REVS       12U
-#define NAV_RADAR_MIN_VOTE_REVS     7U
-#define NAV_RADAR_MIN_POINTS_PER_REV 4U
+#define NAV_RADAR_TARGET_REVS       12
+#define NAV_RADAR_MIN_VOTE_REVS     7
+#define NAV_RADAR_MIN_POINTS_PER_REV 4
 #define NAV_RADAR_WALL_MARGIN_MM    110.0f
 #define NAV_RADAR_CELL_MARGIN_MM    55.0f
 #define NAV_RADAR_MIN_DIST_MM       150.0f
 #define NAV_RADAR_MAX_DIST_MM       3200.0f
-/* 雷达安装偏置（相对车体几何中心，X+前/Y+左按车体坐标，实际标定后修改） */
+
+/* 雷达安装偏置（相对车体几何中心：X+前 / Y+左 / 航向逆时针+） */
 #define NAV_RADAR_OFFSET_X_MM       0.0f
 #define NAV_RADAR_OFFSET_Y_MM       0.0f
 #define NAV_RADAR_YAW_OFFSET_DEG    0.0f
-/* 思岚雷达角度顺时针递增，地图航向逆时针递增，故默认为 -1.0f */
+/* 思岚雷达角度顺时针递增，地图航向逆时针递增，故默认为 -1.0 */
 #define NAV_RADAR_ANGLE_SIGN        (-1.0f)
 
 /* ==================== 4. 里程计 / OPS 定位参数 ==================== */
-#define NAV_ODOM_BACKEND_ODOM1_LITE 1U
-#define NAV_ODOM_BACKEND_OPS_LEGACY 2U
+#define NAV_ODOM_BACKEND_ODOM1_LITE 1
+#define NAV_ODOM_BACKEND_OPS_LEGACY 2
 
-/* 没实物或先切旧版 OPS 测试小车时，只需切换下宏为 1 或 2 */
+/* 切旧版 OPS 测试小车改 2，正式车用 Odom1_lite 用 1 */
 #ifndef NAV_ODOM_DEFAULT_BACKEND
 #define NAV_ODOM_DEFAULT_BACKEND    NAV_ODOM_BACKEND_ODOM1_LITE
 #endif
@@ -132,7 +142,7 @@
 #define NAV_ODOM_TIMEOUT_MS         250U
 
 /* 定位轴符号与 XY 对调标定宏（车体局部坐标默认：X_body向前，Y_body向左） */
-#define NAV_ODOM_AXIS_SWAP_XY       0U
+#define NAV_ODOM_AXIS_SWAP_XY       0
 #define NAV_ODOM_AXIS_SIGN_X        1.0f
 #define NAV_ODOM_AXIS_SIGN_Y        1.0f
 #define NAV_ODOM_YAW_SIGN           1.0f
@@ -152,44 +162,37 @@
 #define NAV_CHASSIS_HEADING_KD              0.08f
 #define NAV_CHASSIS_HEADING_MAX_RPM         22.0f
 
-/* 严格到位容差（工位对接/最终回库） */
+/* 严格到位容差（工位对接 / 最终回库） */
 #define NAV_CHASSIS_STRICT_POS_TOL_MM       4.0f
 #define NAV_CHASSIS_STRICT_SPEED_TOL_MM_S   8.0f
 #define NAV_CHASSIS_STRICT_YAW_TOL_DEG      1.0f
 #define NAV_CHASSIS_STRICT_WZ_TOL_DEG_S     5.0f
-#define NAV_CHASSIS_STRICT_SETTLE_CYCLES    6U
+#define NAV_CHASSIS_STRICT_SETTLE_CYCLES    6
 
-/* 中间路点衔接容差（过节点时不断停，残差留给下一段修） */
+/* 中间路点衔接容差（过节点不断停，残差留给下一段修） */
 #define NAV_CHASSIS_TRANSIT_POS_TOL_MM      12.0f
 #define NAV_CHASSIS_TRANSIT_SPEED_TOL_MM_S  60.0f
 #define NAV_CHASSIS_TRANSIT_YAW_TOL_DEG     3.0f
 #define NAV_CHASSIS_TRANSIT_WZ_TOL_DEG_S    20.0f
-#define NAV_CHASSIS_TRANSIT_SETTLE_CYCLES   2U
+#define NAV_CHASSIS_TRANSIT_SETTLE_CYCLES   2
 
 #define NAV_CHASSIS_CTRL_PERIOD_MS          20U
 
-/* CAN 底盘 4 轮地址与极性（对照原有 yyb_move.c：ID 2, 1, 3, 4） */
-#define NAV_WHEEL_CAN_ID_FL                 2U
-#define NAV_WHEEL_CAN_ID_FR                 1U
-#define NAV_WHEEL_CAN_ID_RL                 3U
-#define NAV_WHEEL_CAN_ID_RR                 4U
+/* CAN 底盘 4 轮地址与极性（对照原有 yyb_move.c：ID FL=2, FR=1, RL=3, RR=4） */
+#define NAV_WHEEL_CAN_ID_FL                 2
+#define NAV_WHEEL_CAN_ID_FR                 1
+#define NAV_WHEEL_CAN_ID_RL                 3
+#define NAV_WHEEL_CAN_ID_RR                 4
 #define NAV_WHEEL_DIR_SIGN_FL               1
 #define NAV_WHEEL_DIR_SIGN_FR               (-1)
 #define NAV_WHEEL_DIR_SIGN_RL               1
 #define NAV_WHEEL_DIR_SIGN_RR               (-1)
-#define NAV_CHASSIS_DRIVE_ACCEL_REG         180U
+#define NAV_CHASSIS_DRIVE_ACCEL_REG         180
 
-/* ==================== 6. STM32F407 引脚与外设分配 ==================== */
-/*
- * USART3 (PB10=TX, PB11=RX, DMA1_Stream1 Ch4): 思岚 RPLIDAR S2 @ 1 Mbps
- * UART4  (PC10=TX, PC11=RX, DMA1_Stream2 Ch4): Odom1_lite @ 921600 或 OPS @ 115200
- * TIM7   : 1ms 系统滴答 + 20ms 底盘控制节拍置位
- * PC9    : 唯一“启动”按钮（满足规则 P25 一键启动要求）
- * PE2    : 赛前启停区预设拨码（高/浮空=1区，拉低=2区；不可当作第二启动键）
- */
+/* ==================== 6. STM32F407 缓冲区与超时配置 ==================== */
 #define NAV_HW_RADAR_RX_DMA_SIZE            4096U
 #define NAV_HW_ODOM_RX_DMA_SIZE             512U
-#define NAV_HW_START_DEBOUNCE_MS            20U
+#define NAV_HW_START_DEBOUNCE_SAMPLES       2
 #define NAV_HW_ODOM_WAIT_TIMEOUT_MS         4000U
 
 #endif /* NAV2027_NAV_CONFIG_H */

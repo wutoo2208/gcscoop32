@@ -2,22 +2,22 @@
 #include "LED.h"
 
 /**********************************************************
-***	Emm_V5.0²½½ø±Õ»·¿ØÖÆÀı³Ì
-***	±àĞ´×÷Õß£ºZHANGDATOU
-***	¼¼ÊõÖ§³Ö£ºÕÅ´óÍ·±Õ»·ËÅ·ş
-***	ÌÔ±¦µêÆÌ£ºhttps://zhangdatou.taobao.com
-***	CSDN²©¿Í£ºhttp s://blog.csdn.net/zhangdatou666
-***	qq½»Á÷Èº£º262438510
+***	Emm_V5.0æ­¥è¿›é—­ç¯æ§åˆ¶ä¾‹ç¨‹
+***	ç¼–å†™ä½œè€…ï¼šZHANGDATOU
+***	æŠ€æœ¯æ”¯æŒï¼šå¼ å¤§å¤´é—­ç¯ä¼ºæœ
+***	æ·˜å®åº—é“ºï¼šhttps://zhangdatou.taobao.com
+***	CSDNåšå®¢ï¼šhttp s://blog.csdn.net/zhangdatou666
+***	qqäº¤æµç¾¤ï¼š262438510
 **********************************************************/
 
 /**
-	* @brief   ÅäÖÃNVIC¿ØÖÆÆ÷
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   é…ç½®NVICæ§åˆ¶å™¨
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void nvic_init(void)
 {	
-	// 4bitÇÀÕ¼ÓÅÏÈ¼¶Î»
+	// 4bitæŠ¢å ä¼˜å…ˆçº§ä½
 	NVIC_InitTypeDef NVIC_InitStructure;
 	NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);
 	NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
@@ -28,94 +28,94 @@ void nvic_init(void)
 }
 
 /**
-	*	@brief		ÍâÉèÊ±ÖÓ³õÊ¼»¯
-	*	@param		ÎŞ
-	*	@retval		ÎŞ
+	*	@brief		å¤–è®¾æ—¶é’Ÿåˆå§‹åŒ–
+	*	@param		æ— 
+	*	@retval		æ— 
 	*/
 void clock_init(void)
 {
-	// Ê¹ÄÜGPIOA¡¢GPIOB¡¢AFIOÍâÉèÊ±ÖÓ
+	// ä½¿èƒ½GPIOAã€GPIOBã€AFIOå¤–è®¾æ—¶é’Ÿ
 	//RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA | RCC_APB2Periph_GPIOB | RCC_APB2Periph_AFIO, ENABLE);
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA ,ENABLE);
-	// Ê¹ÄÜCAN1ÍâÉèÊ±ÖÓ
+	// ä½¿èƒ½CAN1å¤–è®¾æ—¶é’Ÿ
 	RCC_APB1PeriphClockCmd(RCC_APB1Periph_CAN1, ENABLE);
 }
 
 /**
-	* @brief   ³õÊ¼»¯CAN
-	* @param   ÎŞ
-	* @retval  ÎŞ
+	* @brief   åˆå§‹åŒ–CAN
+	* @param   æ— 
+	* @retval  æ— 
 	*/
 void can_init(void)
 {
 /**********************************************************
-***	³õÊ¼»¯CANÒı½Å£¨²Î¿¼Á´½Ó£ºhttp://news.eeworld.com.cn/mcu/ic621750.html£©
+***	åˆå§‹åŒ–CANå¼•è„šï¼ˆå‚è€ƒé“¾æ¥ï¼šhttp://news.eeworld.com.cn/mcu/ic621750.htmlï¼‰
 **********************************************************/
 	// PA12 - CAN_TX
 	GPIO_InitTypeDef  GPIO_InitStructure;
 	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_12;
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;				/* ¸´ÓÃÍÆÍìÊä³ö */
+	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;				/* å¤ç”¨æ¨æŒ½è¾“å‡º */
 	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;
 	GPIO_Init(GPIOA, &GPIO_InitStructure);
 	// PA11 - CAN_RX
 	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_11;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;					/* ÉÏÀ­ÊäÈë */
+	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AF;					/* ä¸Šæ‹‰è¾“å…¥ */
 	GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_UP;
 	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
 	GPIO_Init(GPIOA, &GPIO_InitStructure);
 
-// ÉèÖÃ PA11 ºÍ PA12 Îª CAN1 ¸´ÓÃ¹¦ÄÜ
+// è®¾ç½® PA11 å’Œ PA12 ä¸º CAN1 å¤ç”¨åŠŸèƒ½
     GPIO_PinAFConfig(GPIOA, GPIO_PinSource11, GPIO_AF_CAN1);       // PA11 -> CAN1_RX
     GPIO_PinAFConfig(GPIOA, GPIO_PinSource12, GPIO_AF_CAN1);       // PA12 -> CAN1_TX
 	
 	
 /**********************************************************
-***	³õÊ¼»¯CAN
+***	åˆå§‹åŒ–CAN
 **********************************************************/
-	// ³õÊ¼»¯CANÒı½Å
+	// åˆå§‹åŒ–CANå¼•è„š
 	CAN_InitTypeDef	CAN_InitStructure;
 	CAN_StructInit(&CAN_InitStructure);
-	CAN_InitStructure.CAN_TTCM = DISABLE;					// ¹Ø±ÕÊ±¼ä´¥·¢Í¨Ñ¶Ä£Ê½
-	CAN_InitStructure.CAN_ABOM = DISABLE;					// ¿ªÆô×Ô¶¯ÀëÏß¹ÜÀí
-	CAN_InitStructure.CAN_AWUM = DISABLE;					// ¹Ø±Õ×Ô¶¯»½ĞÑÄ£Ê½
-	CAN_InitStructure.CAN_NART = DISABLE;					// ¹Ø±Õ·Ç×Ô¶¯ÖØ´«Ä£Ê½	DISABLE-×Ô¶¯ÖØ´«
-	CAN_InitStructure.CAN_RFLM = DISABLE;					// ½ÓÊÕFIFOËø¶¨Ä£Ê½		DISABLE-Òç³öÊ±ĞÂ±¨ÎÄ»á¸²¸ÇÔ­ÓĞ±¨ÎÄ
-	CAN_InitStructure.CAN_TXFP = DISABLE;					// ·¢ËÍFIFOÓÅÏÈ¼¶			DISABLE-ÓÅÏÈ¼¶È¡¾öÓÚ±¨ÎÄ±êÊ¶·û
-	CAN_InitStructure.CAN_Mode = CAN_Mode_Normal;	// Õı³£¹¤×÷Ä£Ê½
-	CAN_InitStructure.CAN_SJW = CAN_SJW_1tq;			// ÖØĞÂÍ¬²½ÌøÔ¾¿í¶ÈÎªSJW + 1¸öÊ±¼äµ¥Î»
+	CAN_InitStructure.CAN_TTCM = DISABLE;					// å…³é—­æ—¶é—´è§¦å‘é€šè®¯æ¨¡å¼
+	CAN_InitStructure.CAN_ABOM = DISABLE;					// å¼€å¯è‡ªåŠ¨ç¦»çº¿ç®¡ç†
+	CAN_InitStructure.CAN_AWUM = DISABLE;					// å…³é—­è‡ªåŠ¨å”¤é†’æ¨¡å¼
+	CAN_InitStructure.CAN_NART = DISABLE;					// å…³é—­éè‡ªåŠ¨é‡ä¼ æ¨¡å¼	DISABLE-è‡ªåŠ¨é‡ä¼ 
+	CAN_InitStructure.CAN_RFLM = DISABLE;					// æ¥æ”¶FIFOé”å®šæ¨¡å¼		DISABLE-æº¢å‡ºæ—¶æ–°æŠ¥æ–‡ä¼šè¦†ç›–åŸæœ‰æŠ¥æ–‡
+	CAN_InitStructure.CAN_TXFP = DISABLE;					// å‘é€FIFOä¼˜å…ˆçº§			DISABLE-ä¼˜å…ˆçº§å–å†³äºæŠ¥æ–‡æ ‡è¯†ç¬¦
+	CAN_InitStructure.CAN_Mode = CAN_Mode_Normal;	// æ­£å¸¸å·¥ä½œæ¨¡å¼
+	CAN_InitStructure.CAN_SJW = CAN_SJW_1tq;			// é‡æ–°åŒæ­¥è·³è·ƒå®½åº¦ä¸ºSJW + 1ä¸ªæ—¶é—´å•ä½
 	CAN_InitStructure.CAN_BS1 = CAN_BS1_9tq;
 	CAN_InitStructure.CAN_BS2 = CAN_BS2_2tq;
-	CAN_InitStructure.CAN_Prescaler = 7;					// ²¨ÌØÂÊ = 42M / 7 / (1 + 9 + 2) = 0.5£¬¼´500K
+	CAN_InitStructure.CAN_Prescaler = 7;					// æ³¢ç‰¹ç‡ = 42M / 7 / (1 + 9 + 2) = 0.5ï¼Œå³500K
 	CAN_Init(CAN1, &CAN_InitStructure);
-	// ÉèÖÃSTM32µÄÖ¡ID - À©Õ¹Ö¡¸ñÊ½ - ²»¹ıÂËÈÎºÎÊı¾İÖ¡
+	// è®¾ç½®STM32çš„å¸§ID - æ‰©å±•å¸§æ ¼å¼ - ä¸è¿‡æ»¤ä»»ä½•æ•°æ®å¸§
 	__IO uint8_t id_o, im_o; __IO uint16_t id_l, id_h, im_l, im_h;
 	id_o = (0x00);
-	id_h = (uint16_t)((uint16_t)id_o >> 5);										 // ¸ß3Î»
-	id_l = (uint16_t)((uint16_t)id_o << 11) | CAN_Id_Extended; // µÍ5Î»
+	id_h = (uint16_t)((uint16_t)id_o >> 5);										 // é«˜3ä½
+	id_l = (uint16_t)((uint16_t)id_o << 11) | CAN_Id_Extended; // ä½5ä½
 	im_o = (0x00);
 	im_h = (uint16_t)((uint16_t)im_o >> 5);
 	im_l = (uint16_t)((uint16_t)im_o << 11) | CAN_Id_Extended;
-	// ³õÊ¼»¯CAN¹ıÂËÆ÷
+	// åˆå§‹åŒ–CANè¿‡æ»¤å™¨
 	CAN_FilterInitTypeDef	CAN_FilterInitStructure;
-	CAN_FilterInitStructure.CAN_FilterNumber = 1;											// ¹ıÂËÆ÷1
-	CAN_FilterInitStructure.CAN_FilterMode = CAN_FilterMode_IdMask;		// ÑÚÂëÄ£Ê½
-	CAN_FilterInitStructure.CAN_FilterScale = CAN_FilterScale_32bit;	// 32Î»¹ıÂËÆ÷Î»¿í
-	CAN_FilterInitStructure.CAN_FilterIdHigh = id_h;									// ¹ıÂËÆ÷±êÊ¶·ûµÄ¸ß16Î»Öµ
-	CAN_FilterInitStructure.CAN_FilterIdLow = id_l;										// ¹ıÂËÆ÷±êÊ¶·ûµÄµÍ16Î»Öµ
-	CAN_FilterInitStructure.CAN_FilterMaskIdHigh = im_h;							// ¹ıÂËÆ÷ÆÁ±Î±êÊ¶·ûµÄ¸ß16Î»Öµ
-	CAN_FilterInitStructure.CAN_FilterMaskIdLow = im_l;								// ¹ıÂËÆ÷ÆÁ±Î±êÊ¶·ûµÄµÍ16Î»Öµ
-	CAN_FilterInitStructure.CAN_FilterFIFOAssignment = CAN_FIFO0;			// Ö¸Ïò¹ıÂËÆ÷µÄFIFOÎª0
-	CAN_FilterInitStructure.CAN_FilterActivation = ENABLE;						// Ê¹ÄÜ¹ıÂËÆ÷
+	CAN_FilterInitStructure.CAN_FilterNumber = 1;											// è¿‡æ»¤å™¨1
+	CAN_FilterInitStructure.CAN_FilterMode = CAN_FilterMode_IdMask;		// æ©ç æ¨¡å¼
+	CAN_FilterInitStructure.CAN_FilterScale = CAN_FilterScale_32bit;	// 32ä½è¿‡æ»¤å™¨ä½å®½
+	CAN_FilterInitStructure.CAN_FilterIdHigh = id_h;									// è¿‡æ»¤å™¨æ ‡è¯†ç¬¦çš„é«˜16ä½å€¼
+	CAN_FilterInitStructure.CAN_FilterIdLow = id_l;										// è¿‡æ»¤å™¨æ ‡è¯†ç¬¦çš„ä½16ä½å€¼
+	CAN_FilterInitStructure.CAN_FilterMaskIdHigh = im_h;							// è¿‡æ»¤å™¨å±è”½æ ‡è¯†ç¬¦çš„é«˜16ä½å€¼
+	CAN_FilterInitStructure.CAN_FilterMaskIdLow = im_l;								// è¿‡æ»¤å™¨å±è”½æ ‡è¯†ç¬¦çš„ä½16ä½å€¼
+	CAN_FilterInitStructure.CAN_FilterFIFOAssignment = CAN_FIFO0;			// æŒ‡å‘è¿‡æ»¤å™¨çš„FIFOä¸º0
+	CAN_FilterInitStructure.CAN_FilterActivation = ENABLE;						// ä½¿èƒ½è¿‡æ»¤å™¨
 	CAN_FilterInit(&CAN_FilterInitStructure);
-	// ³õÊ¼»¯CANÖĞ¶Ï
-	CAN_ITConfig(CAN1, CAN_IT_FMP0, ENABLE);													// Ê¹ÄÜRX0Ò»°üÊı¾İ½ÓÊÕÖĞ¶Ï
+	// åˆå§‹åŒ–CANä¸­æ–­
+	CAN_ITConfig(CAN1, CAN_IT_FMP0, ENABLE);													// ä½¿èƒ½RX0ä¸€åŒ…æ•°æ®æ¥æ”¶ä¸­æ–­
 }
 
 /**
-	*	@brief		°åÔØ³õÊ¼»¯
-	*	@param		ÎŞ
-	*	@retval		ÎŞ
+	*	@brief		æ¿è½½åˆå§‹åŒ–
+	*	@param		æ— 
+	*	@retval		æ— 
 	*/
 void board_init(void)
 {

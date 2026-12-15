@@ -11,11 +11,11 @@
 
 /* ---------------- 虚拟硬件桩与 2D 物理场 ---------------- */
 static uint32_t hw_now_ms = 0U;
-static uint8_t hw_start_btn = 0U;
+static bool hw_start_btn = false;
 static uint8_t hw_zone_dip = NAV_START_ZONE_2;
-static uint8_t hw_motors_enabled = 0U;
-static uint8_t hw_radar_scan_started = 0U;
-static uint8_t hw_radar_stopped = 0U;
+static bool hw_motors_enabled = false;
+static bool hw_radar_scan_started = false;
+static bool hw_radar_stopped = false;
 static float hw_cmd_rpm[4];
 static char hw_last_hmi_t0[64];
 static char hw_last_hmi_t1[64];
@@ -114,23 +114,23 @@ static void generate_dense_radar_stream(float ox, float oy, float robot_yaw)
 
 void nav_hw_init(odom_backend_t odom_backend) { (void)odom_backend; }
 uint32_t nav_hw_get_tick_ms(void) { return hw_now_ms; }
-uint8_t nav_hw_consume_ctrl_tick(void) { return 1U; }
-uint8_t nav_hw_wait_or_poll_start_pressed(void) { return hw_start_btn; }
+bool nav_hw_consume_ctrl_tick(void) { return true; }
+bool nav_hw_wait_or_poll_start_pressed(void) { return hw_start_btn; }
 uint8_t nav_hw_read_zone_selector(void) { return hw_zone_dip; }
 
 void nav_hw_radar_send_bytes(const uint8_t *data, uint16_t len)
 {
     if (len == 9U && data[0] == 0xA5U && data[1] == 0x82U) {
-        hw_radar_scan_started = 1U;
+        hw_radar_scan_started = true;
         generate_dense_radar_stream(p_x, p_y, p_yaw);
     } else if (len == 2U && data[0] == 0xA5U && data[1] == 0x25U) {
-        hw_radar_stopped = 1U;
+        hw_radar_stopped = true;
     }
 }
 
 uint16_t nav_hw_radar_drain_to_parser(rplidar_s2_grid_t *grid, uint32_t now_ms)
 {
-    if (grid == NULL || hw_radar_scan_started == 0U || g_radar_stream_pos >= g_radar_stream_len) {
+    if (grid == NULL || !hw_radar_scan_started || g_radar_stream_pos >= g_radar_stream_len) {
         return 0U;
     }
     uint32_t remain = g_radar_stream_len - g_radar_stream_pos;
@@ -163,7 +163,7 @@ uint16_t nav_hw_odom_drain_to_parser(odom_parser_t *odom, uint32_t now_ms)
     return 38U;
 }
 
-void nav_hw_chassis_enable_all(uint8_t enable) { hw_motors_enabled = enable; }
+void nav_hw_chassis_enable_all(bool enable) { hw_motors_enabled = enable; }
 void nav_hw_chassis_send_wheel_rpm(const float wheel_rpm[4]) { memcpy(hw_cmd_rpm, wheel_rpm, sizeof(hw_cmd_rpm)); }
 void nav_hw_chassis_stop_all(void) { memset(hw_cmd_rpm, 0, sizeof(hw_cmd_rpm)); }
 
@@ -178,23 +178,23 @@ void nav_hw_hmi_send_cmd(const char *ascii_cmd)
     }
 }
 
-void nav_hw_led_heartbeat(uint32_t now_ms, uint8_t fault_flag) { (void)now_ms; (void)fault_flag; }
+void nav_hw_led_heartbeat(uint32_t now_ms, bool fault_flag) { (void)now_ms; (void)fault_flag; }
 
-static uint8_t e2e_station_hook(uint8_t completed_stage,
-                                task2027_mission_t *task_info,
-                                void *user_ctx)
+static bool e2e_station_hook(uint8_t completed_stage,
+                             task2027_mission_t *task_info,
+                             void *user_ctx)
 {
     (void)user_ctx;
     if (completed_stage == 0U) {
         char cmd[64];
-        assert(task2027_parse_qr_string("452+321+254+312", task_info) == 1U);
+        assert(task2027_parse_qr_string("452+321+254+312", task_info));
         assert(task2027_format_hmi_task_code(task_info, "t0.txt", cmd, sizeof(cmd)) > 0);
         nav_hw_hmi_send_cmd(cmd);
     } else if (completed_stage >= 1U && completed_stage <= 6U) {
-        task2027_record_grab(task_info, 1U);
-        task2027_record_place(task_info, 1U);
+        task2027_record_grab(task_info, true);
+        task2027_record_place(task_info, true);
     }
-    return 1U;
+    return true;
 }
 
 static void sim_step_plant(void)
@@ -246,7 +246,7 @@ int main(void)
     nav_mission_step_20ms(&g_nav_mission, hw_now_ms);
     assert(g_nav_mission.state == MISSION_STATE_WAIT_START_KEY);
 
-    hw_start_btn = 1U;
+    hw_start_btn = true;
     for (step = 0U; step < 12000U; ++step) {
         hw_now_ms += 20U;
         nav_mission_step_20ms(&g_nav_mission, hw_now_ms);
@@ -260,8 +260,8 @@ int main(void)
     }
 
     assert(g_nav_mission.state == MISSION_STATE_DONE);
-    assert(hw_radar_scan_started == 1U && hw_radar_stopped == 1U);
-    assert(hw_motors_enabled == 1U);
+    assert(hw_radar_scan_started && hw_radar_stopped);
+    assert(hw_motors_enabled);
     assert(g_nav_mission.detected_grid_count == 2);
     assert(g_nav_mission.detected_grids[0] == 9 && g_nav_mission.detected_grids[1] == 17);
     assert(strcmp(hw_last_hmi_t0, "t0.txt=\"452+321+\\r254+312\"") == 0);

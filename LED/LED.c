@@ -2,23 +2,23 @@
 
 void LED_Toggle(void);
 
-/** @brief ³õÊ¼»¯ PF9¡¢PF10 ºÍ PA8 Ö¸Ê¾µÆ GPIO£¬²¢Ö´ĞĞÒ»´ÎË«µÆ·­×ª¡£ */
+/** @brief åˆå§‹åŒ– PF9ã€PF10 å’Œ PA8 æŒ‡ç¤ºç¯ GPIOï¼Œå¹¶æ‰§è¡Œä¸€æ¬¡åŒç¯ç¿»è½¬ã€‚ */
 void LED_Init(void)
 {
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOF, ENABLE);
 	
 	GPIO_InitTypeDef GPIO_InitStructure;
- 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT;       // ÉèÖÃÎªÊä³öÄ£Ê½
-	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;      // ¿ªÂ©Êä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;   // 50MHzµÄËÙ¶È
+ 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT;       // è®¾ç½®ä¸ºè¾“å‡ºæ¨¡å¼
+	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;      // å¼€æ¼è¾“å‡º
+	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;   // 50MHzçš„é€Ÿåº¦
 	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_9 | GPIO_Pin_10;         
  	GPIO_Init(GPIOF, &GPIO_InitStructure);
 	
-	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE); //ÅäÖÃPA8
+	RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOA, ENABLE); //é…ç½®PA8
 	
- 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT;       // ÉèÖÃÎªÊä³öÄ£Ê½
-	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;      // ¿ªÂ©Êä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;   // 50MHzµÄËÙ¶È
+ 	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_OUT;       // è®¾ç½®ä¸ºè¾“å‡ºæ¨¡å¼
+	GPIO_InitStructure.GPIO_OType = GPIO_OType_PP;      // å¼€æ¼è¾“å‡º
+	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;   // 50MHzçš„é€Ÿåº¦
 	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_8;         
  	GPIO_Init(GPIOA, &GPIO_InitStructure);
 	
@@ -26,26 +26,26 @@ void LED_Init(void)
 }
 
 
-/** @brief ·­×ª GPIOF µÄ PF9 Ö¸Ê¾µÆÊä³ö¡£ */
+/** @brief ç¿»è½¬ GPIOF çš„ PF9 æŒ‡ç¤ºç¯è¾“å‡ºã€‚ */
 void LED_Toggle0(void)
 {
 	GPIO_ToggleBits(GPIOF,GPIO_Pin_9);
 }
 
-/** @brief ·­×ª GPIOF µÄ PF10 Ö¸Ê¾µÆÊä³ö¡£ */
+/** @brief ç¿»è½¬ GPIOF çš„ PF10 æŒ‡ç¤ºç¯è¾“å‡ºã€‚ */
 void LED_Toggle1(void)
 {
 	GPIO_ToggleBits(GPIOF,GPIO_Pin_10);
 }
 
-/** @brief Í¬Ê±·­×ª GPIOF µÄ PF9 ºÍ PF10 Êä³ö¡£ */
+/** @brief åŒæ—¶ç¿»è½¬ GPIOF çš„ PF9 å’Œ PF10 è¾“å‡ºã€‚ */
 void LED_Toggle(void)
 {
 	GPIO_ToggleBits(GPIOF,GPIO_Pin_9);
 	GPIO_ToggleBits(GPIOF,GPIO_Pin_10);
 }
 
-/** @brief ·­×ª GPIOA µÄ PA8 Ö¸Ê¾µÆÊä³ö¡£ */
+/** @brief ç¿»è½¬ GPIOA çš„ PA8 æŒ‡ç¤ºç¯è¾“å‡ºã€‚ */
 void LED_Toggle2(void)
 {
 	GPIO_ToggleBits(GPIOA,GPIO_Pin_8);

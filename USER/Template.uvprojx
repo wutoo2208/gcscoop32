@@ -856,6 +856,11 @@
               <FilePath>..\Nav2027\nav_config.h</FilePath>
             </File>
             <File>
+              <FileName>nav_common.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Nav2027\nav_common.h</FilePath>
+            </File>
+            <File>
               <FileName>nav_path_plan.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Nav2027\nav_path_plan.c</FilePath>
@@ -1789,6 +1794,11 @@
               <FilePath>..\Nav2027\nav_config.h</FilePath>
             </File>
             <File>
+              <FileName>nav_common.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Nav2027\nav_common.h</FilePath>
+            </File>
+            <File>
               <FileName>nav_path_plan.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Nav2027\nav_path_plan.c</FilePath>
@@ -2720,6 +2730,11 @@
               <FileName>nav_config.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Nav2027\nav_config.h</FilePath>
+            </File>
+            <File>
+              <FileName>nav_common.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Nav2027\nav_common.h</FilePath>
             </File>
             <File>
               <FileName>nav_path_plan.c</FileName>

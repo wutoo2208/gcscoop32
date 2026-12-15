@@ -3,7 +3,7 @@
 #include "stm32f4xx.h"
 #include "hmi.h"
 
-//×Ö·û´®·¢ËÍº¯Êı
+//å­—ç¬¦ä¸²å‘é€å‡½æ•°
 void HMISends(char *buf1)		  
 {
 	u8 i=0;
@@ -11,8 +11,8 @@ void HMISends(char *buf1)
 	{
 		if(buf1[i] != 0)
 	 	{
-			USART_SendData(UART5,buf1[i]);  //·¢ËÍÒ»¸ö×Ö½Ú
-			while(USART_GetFlagStatus(UART5,USART_FLAG_TXE)==RESET){};//µÈ´ı·¢ËÍ½áÊø
+			USART_SendData(UART5,buf1[i]);  //å‘é€ä¸€ä¸ªå­—èŠ‚
+			while(USART_GetFlagStatus(UART5,USART_FLAG_TXE)==RESET){};//ç­‰å¾…å‘é€ç»“æŸ
 		 	i++;
 		}
 		else
@@ -22,7 +22,7 @@ void HMISends(char *buf1)
 	}
 }
 
-//×Ö½Ú·¢ËÍº¯Êı
+//å­—èŠ‚å‘é€å‡½æ•°
 void HMISendb(u8 k)		         
 {		 
 	u8 i;
@@ -30,8 +30,8 @@ void HMISendb(u8 k)
 	 {
 			if(k != 0)
 			{
-				USART_SendData(UART5,k);  //·¢ËÍÒ»¸ö×Ö½Ú
-				while(USART_GetFlagStatus(UART5,USART_FLAG_TXE)==RESET){};//µÈ´ı·¢ËÍ½áÊø
+				USART_SendData(UART5,k);  //å‘é€ä¸€ä¸ªå­—èŠ‚
+				while(USART_GetFlagStatus(UART5,USART_FLAG_TXE)==RESET){};//ç­‰å¾…å‘é€ç»“æŸ
 			}
 			else
 			{
