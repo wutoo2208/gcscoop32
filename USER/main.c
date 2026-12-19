@@ -28,7 +28,7 @@
 #endif
 
 #if ENABLE_NAV2027_PIPELINE
-#include "nav_mission_runner.h"
+#include "Mission_2027.h"
 #endif
 
 //x减物块右移（从外侧往内看）//y+物块往地图内侧走
@@ -155,7 +155,7 @@ int main(void)
     Timer6_Init();
     uart6_init(9600);
     Serial_Init();
-    nav_mission_bench_main();
+    Mission_Run();
     while (1)
     {
     }
