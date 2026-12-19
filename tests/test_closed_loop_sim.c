@@ -11,17 +11,8 @@
 #include "Odom_Pos.h"
 #include "Route_Run.h"
 
-typedef struct {
-    float xmin, xmax, ymin, ymax;
-    const char *name;
-} Sim_Box;
-
-typedef struct {
-    float x, y, yaw;
-    float vx_body, vy_body, wz;
-    float raw_x, raw_y, raw_yaw;
-    uint16_t seq;
-} Sim_Plant;
+typedef struct { float xmin, xmax, ymin, ymax; const char *name; } Sim_Box;
+typedef struct { float x, y, yaw, vx_body, vy_body, wz, raw_x, raw_y, raw_yaw; uint16_t seq; } Sim_Plant;
 
 static void encode_odom1(const Sim_Plant *p, uint8_t out[38])
 {
@@ -39,13 +30,11 @@ static void encode_odom1(const Sim_Plant *p, uint8_t out[38])
 
 static void get_corners(float x, float y, float yaw, float c[4][2])
 {
-    float hx = 0.5f * CAR_WIDTH_X;
-    float hy = 0.5f * CAR_LEN_Y;
+    float hx = 0.5f * CAR_WIDTH_X, hy = 0.5f * CAR_LEN_Y;
     float rad = yaw * (CAR_PI / 180.0f);
     static const float fl[4][2] = {{1, 1}, {1, -1}, {-1, -1}, {-1, 1}};
     for (int i = 0; i < 4; i++) {
-        float fwd = fl[i][0] * hy;
-        float left = fl[i][1] * hx;
+        float fwd = fl[i][0] * hy, left = fl[i][1] * hx;
         c[i][0] = x - fwd * sinf(rad) - left * cosf(rad);
         c[i][1] = y + fwd * cosf(rad) - left * sinf(rad);
     }
@@ -69,9 +58,7 @@ static bool hit_box(float rx, float ry, float yaw, const Sim_Box *b)
             if (bp < b_min) b_min = bp;
             if (bp > b_max) b_max = bp;
         }
-        if (r_max <= b_min + 0.5f || b_max <= r_min + 0.5f) {
-            return false;
-        }
+        if (r_max <= b_min + 0.5f || b_max <= r_min + 0.5f) return false;
     }
     return true;
 }
@@ -104,22 +91,21 @@ static void check_safe(float rx, float ry, float yaw, uint32_t step)
     }
 }
 
-static void step_plant(Sim_Plant *p, const Chassis_Cfg *cfg, const float rpm[4], float dt)
+static void step_plant(Sim_Plant *p, const float rpm[4], float dt)
 {
-    float mm_per_rpm = (CAR_PI * cfg->wheel_dia) / 60.0f;
+    float mm_per_rpm = (CAR_PI * Chassis_Param.wheel_dia) / 60.0f;
     float vx_r = 0.25f * (rpm[0] + rpm[1] + rpm[2] + rpm[3]);
     float vy_r = 0.25f * (-rpm[0] + rpm[1] + rpm[2] - rpm[3]);
     float wz_r = 0.25f * (-rpm[0] + rpm[1] - rpm[2] + rpm[3]);
     p->vx_body = vx_r * mm_per_rpm;
     p->vy_body = vy_r * mm_per_rpm;
-    p->wz = Math_RadToDeg((wz_r * mm_per_rpm) / cfg->half_lw);
+    p->wz = Math_RadToDeg((wz_r * mm_per_rpm) / Chassis_Param.half_lw);
 
     float ym = (p->yaw + 0.5f * p->wz * dt) * (CAR_PI / 180.0f);
     float rym = (p->raw_yaw + 0.5f * p->wz * dt) * (CAR_PI / 180.0f);
     p->x += (-p->vx_body * sinf(ym) - p->vy_body * cosf(ym)) * dt;
     p->y += ( p->vx_body * cosf(ym) - p->vy_body * sinf(ym)) * dt;
     p->yaw = Math_Wrap180(p->yaw + p->wz * dt);
-
     p->raw_x += (-p->vy_body * cosf(rym) - p->vx_body * sinf(rym)) * dt;
     p->raw_y += (-p->vy_body * sinf(rym) + p->vx_body * cosf(rym)) * dt;
     p->raw_yaw = Math_Wrap180(p->raw_yaw + p->wz * dt);
@@ -128,140 +114,115 @@ static void step_plant(Sim_Plant *p, const Chassis_Cfg *cfg, const float rpm[4],
 
 static void run_mission(uint8_t zone, const int32_t *obs, int32_t obs_cnt)
 {
-    Map_PlanResult plan;
-    Chassis_Ctrl chassis;
-    Route_Runner rr;
-    Odom_Dev odom;
     Sim_Plant p;
     uint8_t frame[38];
 
     Map_Init();
     assert(Map_SetStartZone(zone));
-    Map_PlanAll(obs, obs_cnt, &plan);
-    const Map_StartInfo *prof = Map_GetStartInfo();
-
-    Odom_Init(&odom, ODOM_ODOM1, NULL);
-    assert(Chassis_Init(&chassis, NULL));
+    Map_PlanAll(obs, obs_cnt);
+    Odom_Init(ODOM_ODOM1);
+    Chassis_Init();
 
     memset(&p, 0, sizeof(p));
-    p.x = prof->init_x; p.y = prof->init_y; p.yaw = prof->init_yaw;
+    p.x = Map_Start.init_x; p.y = Map_Start.init_y; p.yaw = Map_Start.init_yaw;
     p.raw_x = 123.4f; p.raw_y = -456.7f; p.raw_yaw = 42.0f; p.seq = 1;
 
     uint32_t now_ms = 1000;
     encode_odom1(&p, frame);
-    Odom_FeedBytes(&odom, frame, 38, now_ms);
-    assert(Odom_AlignZero(&odom, prof->init_x, prof->init_y, prof->init_yaw));
-    assert(Route_Start(&rr, &plan, &chassis));
+    Odom_FeedBytes(frame, 38, now_ms);
+    assert(Odom_AlignZero(Map_Start.init_x, Map_Start.init_y, Map_Start.init_yaw));
+    assert(Route_Start());
 
     uint8_t stages_done = 0;
     for (uint32_t step = 0; step < 12000; step++) {
-        Odom_Pose pose;
-        Chassis_Out out;
         now_ms += 20;
         encode_odom1(&p, frame);
-        Odom_FeedBytes(&odom, frame, 38, now_ms);
-        assert(Odom_GetPose(&odom, now_ms, ODOM_TIMEOUT_MS, &pose));
-        assert(hypotf(pose.x - p.x, pose.y - p.y) < 0.25f);
+        Odom_FeedBytes(frame, 38, now_ms);
+        assert(Odom_IsOnline(now_ms, ODOM_TIMEOUT_MS));
+        assert(hypotf(Odom_X - p.x, Odom_Y - p.y) < 0.25f);
 
-        Chassis_Update(&chassis, &pose, 0.02f, now_ms, &out);
-        assert(out.state != CHASSIS_FAULT);
-        step_plant(&p, &chassis.cfg, out.wheel_rpm, 0.02f);
+        Chassis_Update(0.02f, now_ms);
+        assert(Chassis_CurState != CHASSIS_FAULT);
+        step_plant(&p, Chassis_Rpm, 0.02f);
         check_safe(p.x, p.y, p.yaw, step);
 
         int32_t g = Map_XYToGrid(p.x, p.y, 80.0f);
-        for (int32_t i = 0; i < obs_cnt; i++) {
-            assert(g != obs[i]);
-        }
+        for (int32_t i = 0; i < obs_cnt; i++) assert(g != obs[i]);
 
-        Route_Step(&rr, &chassis, &pose);
-        assert(rr.state != ROUTE_FAULT);
-        if (rr.state == ROUTE_WAIT_ACTION) {
+        Route_Step();
+        assert(Route_CurState != ROUTE_FAULT);
+        if (Route_CurState == ROUTE_WAIT_ACTION) {
             stages_done++;
-            assert(Route_Continue(&rr, &chassis));
+            assert(Route_Continue());
         }
-        if (rr.state == ROUTE_DONE) {
-            break;
-        }
+        if (Route_CurState == ROUTE_DONE) break;
     }
 
-    assert(rr.state == ROUTE_DONE && stages_done == STAGE_NUM);
-    assert(hypotf(p.x - prof->park_x, p.y - prof->park_y) <= 5.0f);
-    assert(fabsf(p.yaw - prof->park_yaw) <= 1.2f);
+    assert(Route_CurState == ROUTE_DONE && stages_done == STAGE_NUM);
+    assert(hypotf(p.x - Map_Start.park_x, p.y - Map_Start.park_y) <= 5.0f);
+    assert(fabsf(p.yaw - Map_Start.park_yaw) <= 1.2f);
 }
 
 static void run_visual_shift(void)
 {
-    Map_PlanResult plan;
-    Chassis_Ctrl chassis;
-    Route_Runner rr;
-    Odom_Dev odom;
     Sim_Plant p;
     uint8_t frame[38];
 
     Map_Init();
     assert(Map_SetStartZone(START_ZONE_2));
     int32_t obs[2] = {3, 17};
-    Map_PlanAll(obs, 2, &plan);
-    const Map_StartInfo *prof = Map_GetStartInfo();
-    Odom_Init(&odom, ODOM_ODOM1, NULL);
-    assert(Chassis_Init(&chassis, NULL));
+    Map_PlanAll(obs, 2);
+    Odom_Init(ODOM_ODOM1);
+    Chassis_Init();
 
     memset(&p, 0, sizeof(p));
-    p.x = prof->init_x; p.y = prof->init_y; p.yaw = prof->init_yaw; p.seq = 1;
+    p.x = Map_Start.init_x; p.y = Map_Start.init_y; p.yaw = Map_Start.init_yaw; p.seq = 1;
     uint32_t now_ms = 0;
     encode_odom1(&p, frame);
-    Odom_FeedBytes(&odom, frame, 38, now_ms);
-    assert(Odom_AlignZero(&odom, prof->init_x, prof->init_y, prof->init_yaw));
-    assert(Route_Start(&rr, &plan, &chassis));
+    Odom_FeedBytes(frame, 38, now_ms);
+    assert(Odom_AlignZero(Map_Start.init_x, Map_Start.init_y, Map_Start.init_yaw));
+    assert(Route_Start());
 
     for (uint32_t step = 0; step < 12000; step++) {
-        Odom_Pose pose;
-        Chassis_Out out;
         now_ms += 20;
         encode_odom1(&p, frame);
-        Odom_FeedBytes(&odom, frame, 38, now_ms);
-        assert(Odom_GetPose(&odom, now_ms, ODOM_TIMEOUT_MS, &pose));
-        Chassis_Update(&chassis, &pose, 0.02f, now_ms, &out);
-        step_plant(&p, &chassis.cfg, out.wheel_rpm, 0.02f);
+        Odom_FeedBytes(frame, 38, now_ms);
+        assert(Odom_IsOnline(now_ms, ODOM_TIMEOUT_MS));
+        Chassis_Update(0.02f, now_ms);
+        step_plant(&p, Chassis_Rpm, 0.02f);
         check_safe(p.x, p.y, p.yaw, step);
-        Route_Step(&rr, &chassis, &pose);
-        assert(rr.state != ROUTE_FAULT);
+        Route_Step();
+        assert(Route_CurState != ROUTE_FAULT);
 
-        if (rr.state == ROUTE_WAIT_ACTION) {
-            if (rr.done_stage >= 1 && rr.done_stage <= 6) {
+        if (Route_CurState == ROUTE_WAIT_ACTION) {
+            if (Route_DoneStage >= 1 && Route_DoneStage <= 6) {
                 float shift_rpm[4] = {20.0f, 20.0f, 20.0f, 20.0f};
                 for (int k = 0; k < 4; k++) {
-                    step_plant(&p, &chassis.cfg, shift_rpm, 0.02f);
+                    step_plant(&p, shift_rpm, 0.02f);
                     check_safe(p.x, p.y, p.yaw, step);
                 }
             }
-            assert(Route_Continue(&rr, &chassis));
+            assert(Route_Continue());
         }
-        if (rr.state == ROUTE_DONE) {
-            break;
-        }
+        if (Route_CurState == ROUTE_DONE) break;
     }
-    assert(rr.state == ROUTE_DONE);
+    assert(Route_CurState == ROUTE_DONE);
 }
 
 static void run_odom_dropout_test(void)
 {
-    Chassis_Ctrl chassis;
-    Odom_Pose pose;
-    Chassis_Out out;
+    Odom_Init(ODOM_ODOM1);
+    Chassis_Init();
+    assert(Chassis_GoTo(1200.0f, 1200.0f, 0.0f));
+    Odom_X = 300.0f; Odom_Y = 340.0f; Odom_Yaw = 0.0f; Odom_RxMs = 1000; Odom_Valid = true;
 
-    assert(Chassis_Init(&chassis, NULL));
-    assert(Chassis_GoToXY(&chassis, 1200.0f, 1200.0f, 0.0f));
-    memset(&pose, 0, sizeof(pose));
-    pose.x = 300.0f; pose.y = 340.0f; pose.yaw = 0.0f; pose.rx_ms = 1000; pose.valid = true;
+    Chassis_Update(0.02f, 1020);
+    assert(Chassis_CurState == CHASSIS_RUN && fabsf(Chassis_Vx) > 1.0f);
 
-    Chassis_Update(&chassis, &pose, 0.02f, 1020, &out);
-    assert(out.state == CHASSIS_RUN && fabsf(out.vx) > 1.0f);
-
-    Chassis_Update(&chassis, &pose, 0.02f, 1260, &out);
-    assert(out.state == CHASSIS_FAULT && out.fault == CHASSIS_ERR_ODOM);
-    assert(out.wheel_rpm[0] == 0.0f && out.wheel_rpm[1] == 0.0f &&
-           out.wheel_rpm[2] == 0.0f && out.wheel_rpm[3] == 0.0f);
+    Chassis_Update(0.02f, 1260);
+    assert(Chassis_CurState == CHASSIS_FAULT && Chassis_CurFault == CHASSIS_ERR_ODOM);
+    assert(Chassis_Rpm[0] == 0.0f && Chassis_Rpm[1] == 0.0f &&
+           Chassis_Rpm[2] == 0.0f && Chassis_Rpm[3] == 0.0f);
 }
 
 int main(void)

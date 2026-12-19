@@ -8,17 +8,17 @@
 #include "Car_Config.h"
 #include "Emm_V5.h"
 #include "LED.h"
+#include "Lidar_S2.h"
 #include "swith.h"
 #include "uart6_ckp.h"
 
 /*
- * STM32F407ZG 新增外设接线表（零冲突复用原工程 CAN / 串口屏 / 按键 / LED）：
+ * STM32F407ZG 外设接线表：
  *   USART3 : PB10(TX)/PB11(RX) + DMA1_Stream1 Ch4 -> 思岚 S2 (1Mbps)
  *   UART4  : PC10(TX)/PC11(RX) + DMA1_Stream2 Ch4 -> Odom1_lite(921600) / OPS(115200)
  *   TIM7   : 84MHz -> 1ms 滴答 + 20ms 控制周期标志
  *   CAN1   : PA11/PA12 -> 四轮 Emm_V5（FL=2, FR=1, RL=3, RR=4）
- *   PC9    : 唯一启动按钮（按下接地低电平）
- *   PE2    : 选区拨码（悬空高=1区，接地低=2区）
+ *   PC9    : 唯一启动按钮（低有效） | PE2 : 选区拨码（高=1区，低=2区）
  *   USART6 : PC6(TX) -> 淘晶驰串口屏
  */
 
@@ -28,7 +28,6 @@ static volatile uint8_t s_div_ms = 0;
 
 static uint8_t s_lidar_dma[BSP_LIDAR_DMA_SIZE];
 static uint16_t s_lidar_pos = 0;
-
 static uint8_t s_odom_dma[BSP_ODOM_DMA_SIZE];
 static uint16_t s_odom_pos = 0;
 
@@ -43,9 +42,8 @@ static const int8_t k_wheel_dirs[WHEEL_NUM] = {
     WHEEL_DIR_FL, WHEEL_DIR_FR, WHEEL_DIR_RL, WHEEL_DIR_RR
 };
 
-typedef void (*RxFeedFn)(void *ctx, const uint8_t *buf, uint16_t len, uint32_t now_ms);
+typedef void (*RxFeedFn)(const uint8_t *buf, uint16_t len, uint32_t now_ms);
 
-/* 底层配置辅助函数声明 */
 static void Init_Tim7(void);
 static void Init_ZonePin(void);
 static void Init_Usart3Lidar(uint32_t baud);
@@ -55,9 +53,7 @@ static void Init_RxDma(DMA_Stream_TypeDef *stream, uint32_t ch, uint32_t flags,
 static void SendBlocking(USART_TypeDef *usart, const uint8_t *data, uint16_t len);
 static uint16_t DrainDmaRing(USART_TypeDef *usart, DMA_Stream_TypeDef *stream,
                              uint8_t *buf, uint16_t size, uint16_t *read_pos,
-                             RxFeedFn feed, void *ctx, uint32_t now_ms);
-static void FeedLidarCb(void *ctx, const uint8_t *buf, uint16_t len, uint32_t now_ms);
-static void FeedOdomCb(void *ctx, const uint8_t *buf, uint16_t len, uint32_t now_ms);
+                             RxFeedFn feed, uint32_t now_ms);
 static void WaitCanReady(void);
 
 /* ==================== 1. 初始化与时间节拍 ==================== */
@@ -72,11 +68,11 @@ void BSP_NavInit(Odom_Type odom_type)
     s_key_latched = false;
     s_led_ms = 0;
 
-    Swith_Init();                       // PC9 启动按键
-    Init_ZonePin();                     // PE2 选区拨码
-    Init_Usart3Lidar(LIDAR_BAUD);       // 思岚 S2 串口 DMA
-    Init_Uart4Odom(odom_baud);          // 里程计串口 DMA
-    Init_Tim7();                        // 1ms/20ms 时基
+    Swith_Init();
+    Init_ZonePin();
+    Init_Usart3Lidar(LIDAR_BAUD);
+    Init_Uart4Odom(odom_baud);
+    Init_Tim7();
 }
 
 uint32_t BSP_GetMs(void)
@@ -97,13 +93,9 @@ bool BSP_TakeTick20ms(void)
 
 bool BSP_IsStartPressed(void)
 {
-    if (swith_out() == 0) {             // PC9 低电平表示按下，连续 2 次消抖
-        if (s_key_cnt < 255) {
-            s_key_cnt++;
-        }
-        if (s_key_cnt >= BSP_KEY_DEBOUNCE) {
-            s_key_latched = true;
-        }
+    if (swith_out() == 0) {
+        if (s_key_cnt < 255) s_key_cnt++;
+        if (s_key_cnt >= BSP_KEY_DEBOUNCE) s_key_latched = true;
     } else {
         s_key_cnt = 0;
     }
@@ -117,16 +109,14 @@ uint8_t BSP_ReadZoneSwitch(void)
 
 void BSP_ScreenSend(const char *cmd)
 {
-    if (cmd == NULL) {
-        return;
-    }
+    if (cmd == NULL) return;
     HMISends((char *)cmd);
-    HMISendb(0xFF);                     // 淘晶驰协议结束符 0xFF 0xFF 0xFF
+    HMISendb(0xFF);
 }
 
 void BSP_LedHeartbeat(uint32_t now_ms, bool is_fault)
 {
-    uint32_t period = is_fault ? 100U : 300U;   // 故障快闪 100ms，正常慢闪 300ms
+    uint32_t period = is_fault ? 100U : 300U;
     if ((uint32_t)(now_ms - s_led_ms) >= period) {
         s_led_ms = now_ms;
         LED_Toggle2();
@@ -140,10 +130,16 @@ void BSP_LidarSend(const uint8_t *data, uint16_t len)
     SendBlocking(USART3, data, len);
 }
 
-uint16_t BSP_LidarRead(Lidar_Dev *lidar, uint32_t now_ms)
+uint16_t BSP_LidarRead(uint32_t now_ms)
 {
     return DrainDmaRing(USART3, DMA1_Stream1, s_lidar_dma, BSP_LIDAR_DMA_SIZE,
-                        &s_lidar_pos, FeedLidarCb, lidar, now_ms);
+                        &s_lidar_pos, Lidar_FeedBytes, now_ms);
+}
+
+void BSP_LidarClear(void)
+{
+    (void)DrainDmaRing(USART3, DMA1_Stream1, s_lidar_dma, BSP_LIDAR_DMA_SIZE,
+                       &s_lidar_pos, NULL, 0);
 }
 
 void BSP_OdomSend(const uint8_t *data, uint16_t len)
@@ -151,10 +147,10 @@ void BSP_OdomSend(const uint8_t *data, uint16_t len)
     SendBlocking(UART4, data, len);
 }
 
-uint16_t BSP_OdomRead(Odom_Dev *odom, uint32_t now_ms)
+uint16_t BSP_OdomRead(uint32_t now_ms)
 {
     return DrainDmaRing(UART4, DMA1_Stream2, s_odom_dma, BSP_ODOM_DMA_SIZE,
-                        &s_odom_pos, FeedOdomCb, odom, now_ms);
+                        &s_odom_pos, Odom_FeedBytes, now_ms);
 }
 
 /* ==================== 4. CAN 底盘电机控制 ==================== */
@@ -169,9 +165,7 @@ void BSP_MotorEnable(bool enable)
 
 void BSP_MotorSetRpm(const float rpm[WHEEL_NUM])
 {
-    if (rpm == NULL) {
-        return;
-    }
+    if (rpm == NULL) return;
     for (int i = 0; i < WHEEL_NUM; i++) {
         float signed_rpm = rpm[i] * (float)k_wheel_dirs[i];
         uint8_t dir = (signed_rpm >= 0.0f) ? 0 : 1;     // 0=正转, 1=反转
@@ -182,16 +176,16 @@ void BSP_MotorSetRpm(const float rpm[WHEEL_NUM])
         Emm_V5_Vel_Control(k_wheel_ids[i], dir, vel, CAR_MOTOR_ACCEL_REG, true);
     }
     WaitCanReady();
-    Emm_V5_Synchronous_motion(0x00);                    // 广播同步出发
+    Emm_V5_Synchronous_motion(0x00);
 }
 
 void BSP_MotorStop(void)
 {
     WaitCanReady();
-    Emm_V5_Stop_Now(0x00, false);                       // 广播急停
+    Emm_V5_Stop_Now(0x00, false);
 }
 
-/* ==================== 5. 底层寄存器初始化与 TIM7 中断 ==================== */
+/* ==================== 5. 底层外设初始化与 TIM7 中断 ==================== */
 
 void TIM7_IRQHandler(void)
 {
@@ -211,9 +205,9 @@ static void Init_Tim7(void)
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM7, ENABLE);
 
     TIM_TimeBaseInitTypeDef tim;
-    tim.TIM_Prescaler = 84 - 1;         // 84MHz / 84 = 1MHz
+    tim.TIM_Prescaler = 84 - 1;
     tim.TIM_CounterMode = TIM_CounterMode_Up;
-    tim.TIM_Period = 1000 - 1;          // 1ms 中断一次
+    tim.TIM_Period = 1000 - 1;
     tim.TIM_ClockDivision = TIM_CKD_DIV1;
     tim.TIM_RepetitionCounter = 0;
     TIM_TimeBaseInit(TIM7, &tim);
@@ -236,7 +230,7 @@ static void Init_ZonePin(void)
 {
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOE, ENABLE);
     GPIO_InitTypeDef gpio;
-    gpio.GPIO_Pin = GPIO_Pin_2;         // PE2 拨码
+    gpio.GPIO_Pin = GPIO_Pin_2;
     gpio.GPIO_Mode = GPIO_Mode_IN;
     gpio.GPIO_Speed = GPIO_Speed_50MHz;
     gpio.GPIO_OType = GPIO_OType_PP;
@@ -347,70 +341,42 @@ static void Init_Uart4Odom(uint32_t baud)
 
 static void SendBlocking(USART_TypeDef *usart, const uint8_t *data, uint16_t len)
 {
-    if (usart == NULL || data == NULL || len == 0) {
-        return;
-    }
+    if (usart == NULL || data == NULL || len == 0) return;
     for (uint16_t i = 0; i < len; i++) {
         uint32_t spin = 0;
-        while (USART_GetFlagStatus(usart, USART_FLAG_TXE) == RESET && spin < 200000U) {
-            spin++;
-        }
+        while (USART_GetFlagStatus(usart, USART_FLAG_TXE) == RESET && spin < 200000U) spin++;
         USART_SendData(usart, data[i]);
     }
     uint32_t spin = 0;
-    while (USART_GetFlagStatus(usart, USART_FLAG_TC) == RESET && spin < 200000U) {
-        spin++;
-    }
+    while (USART_GetFlagStatus(usart, USART_FLAG_TC) == RESET && spin < 200000U) spin++;
 }
 
 static uint16_t DrainDmaRing(USART_TypeDef *usart, DMA_Stream_TypeDef *stream,
                              uint8_t *buf, uint16_t size, uint16_t *read_pos,
-                             RxFeedFn feed, void *ctx, uint32_t now_ms)
+                             RxFeedFn feed, uint32_t now_ms)
 {
-    /* 顺手清掉 ORE/NE/FE/PE 错误标志，避免串口卡死 */
     if ((usart->SR & (USART_FLAG_ORE | USART_FLAG_NE | USART_FLAG_FE | USART_FLAG_PE)) != 0U) {
         volatile uint16_t sr = usart->SR;
         volatile uint16_t dr = usart->DR;
-        (void)sr;
-        (void)dr;
+        (void)sr; (void)dr;
     }
 
     uint16_t write_pos = (uint16_t)(size - DMA_GetCurrDataCounter(stream));
-    if (write_pos >= size) {
-        write_pos = 0;
-    }
-    if (write_pos == *read_pos) {
-        return 0;
-    }
+    if (write_pos >= size) write_pos = 0;
+    if (write_pos == *read_pos) return 0;
 
     uint16_t cnt = 0;
     if (write_pos > *read_pos) {
         cnt = (uint16_t)(write_pos - *read_pos);
-        if (ctx != NULL && feed != NULL) {
-            feed(ctx, &buf[*read_pos], cnt, now_ms);
-        }
+        if (feed != NULL) feed(&buf[*read_pos], cnt, now_ms);
     } else {
         uint16_t tail = (uint16_t)(size - *read_pos);
-        if (ctx != NULL && feed != NULL && tail > 0) {
-            feed(ctx, &buf[*read_pos], tail, now_ms);
-        }
-        if (ctx != NULL && feed != NULL && write_pos > 0) {
-            feed(ctx, buf, write_pos, now_ms);
-        }
+        if (feed != NULL && tail > 0) feed(&buf[*read_pos], tail, now_ms);
+        if (feed != NULL && write_pos > 0) feed(buf, write_pos, now_ms);
         cnt = (uint16_t)(tail + write_pos);
     }
     *read_pos = write_pos;
     return cnt;
-}
-
-static void FeedLidarCb(void *ctx, const uint8_t *buf, uint16_t len, uint32_t now_ms)
-{
-    Lidar_FeedBytes((Lidar_Dev *)ctx, buf, len, now_ms);
-}
-
-static void FeedOdomCb(void *ctx, const uint8_t *buf, uint16_t len, uint32_t now_ms)
-{
-    Odom_FeedBytes((Odom_Dev *)ctx, buf, len, now_ms);
 }
 
 static void WaitCanReady(void)

@@ -4,12 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "Chassis_Ctrl.h"
-#include "Lidar_S2.h"
-#include "Map_Plan.h"
-#include "Odom_Pos.h"
-#include "Route_Run.h"
-#include "Task_Code.h"
+#include "Car_Math.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -33,42 +28,26 @@ typedef enum {
     MISSION_ERR_ROUTE
 } Mission_Fault;
 
-/* 可选回调（供非阻塞单步仿真使用；实车顺叙模式在 Mission_Run 里直接写工位函数） */
-typedef struct {
-    bool (*on_station)(uint8_t stage, Task_Info *task, void *ctx);
-    void *ctx;
-} Mission_Hooks;
+/* 可选回调（仅非阻塞单步仿真用；实车顺叙模式在 Mission_Run 里直接写工位函数） */
+typedef bool (*Mission_StationFn)(uint8_t stage);
 
-typedef struct {
-    Mission_State state;
-    Mission_Fault fault;
-    uint8_t start_zone;
-    bool use_lidar;
-    uint32_t enter_ms;
+/* 全局可观测任务状态（Keil Watch 直接看） */
+extern Mission_State Mission_CurState;
+extern Mission_Fault Mission_CurFault;
+extern uint8_t Mission_StartZone;
+extern bool Mission_UseLidar;
+extern int32_t Mission_ObsGrids[MAP_GRID_NUM];
+extern int32_t Mission_ObsCnt;
 
-    Odom_Dev odom;
-    Lidar_Dev lidar;
-    Map_PlanResult plan;
-    Chassis_Ctrl chassis;
-    Route_Runner route;
-    Task_Info task;
-    Mission_Hooks hooks;
-
-    int32_t obs_grids[MAP_GRID_NUM];
-    int32_t obs_cnt;
-} Mission_Ctx;
-
-extern Mission_Ctx g_mission;           // 全局任务状态（供 Keil Watch 直接观察）
-
-/* ==================== 实车顺叙入口（像原 main.c 一样从上往下读） ==================== */
+/* ==================== 实车顺叙入口（零指针，从上往下读） ==================== */
 void Mission_Run(void);
-bool Mission_WaitStartAndAlign(Mission_Ctx *m);
-bool Mission_ScanAndPlan(Mission_Ctx *m);
-bool Mission_DriveToStage(Mission_Ctx *m, Stage_Id stage);
+bool Mission_WaitStartAndAlign(void);
+bool Mission_ScanAndPlan(void);
+bool Mission_DriveToStage(Stage_Id stage);
 
-/* ==================== 非阻塞单步接口（PC 仿真与端到端测试用） ==================== */
-void Mission_Init(Mission_Ctx *m, const Mission_Hooks *hooks);
-void Mission_Step20ms(Mission_Ctx *m, uint32_t now_ms);
+/* ==================== 非阻塞单步接口（PC 仿真与测试用） ==================== */
+void Mission_Init(Mission_StationFn station_cb);
+void Mission_Step20ms(uint32_t now_ms);
 
 #ifdef __cplusplus
 }

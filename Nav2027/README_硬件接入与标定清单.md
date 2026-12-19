@@ -41,19 +41,19 @@
 
 1. **后端切换**：旧版 OPS 测试车把 `ODOM_TYPE_DEFAULT` 改为 `ODOM_TYPE_OPS`；正式车 `Odom1_lite` 改回 `ODOM_TYPE_ODOM1`。
 2. **定位轴与四轮正负号（先架空测试！）**：
-   - 手推小车**向前/向左/逆时针转**时核对 `g_mission.odom.pose` 变化符号；不对时改 `ODOM_SWAP_XY` / `ODOM_SIGN_X` / `ODOM_SIGN_Y` / `ODOM_SIGN_YAW`。
+   - 手推小车**向前/向左/逆时针转**时核对 `Odom_X / Odom_Y / Odom_Yaw` 变化符号；不对时改 `ODOM_SWAP_XY` / `ODOM_SIGN_X` / `ODOM_SIGN_Y` / `ODOM_SIGN_YAW`。
    - 架空发小速度分别测试前进、左移、逆时针转，哪轮反向就把 `WHEEL_DIR_*` 在 `1` 与 `-1` 间翻转。
 3. **车体尺寸与初始摆车角度**：更新 `CAR_WIDTH_X`、`CAR_LEN_Y` 与 `START_YAW_DEG`。
 4. **工位作业面朝向**：按机械臂与相机安装面修改 `DOCK_YAW_QRCODE`、`DOCK_YAW_RAW`、`DOCK_YAW_PROC`、`DOCK_YAW_SAVE`。
 5. **思岚 S2 安装偏置与重车制动参数**：
-   - 标定 `LIDAR_OFFSET_X`、`LIDAR_OFFSET_Y`、`LIDAR_OFFSET_YAW`（摆已知柱子观察 `g_mission.obs_grids`）。
+   - 标定 `LIDAR_OFFSET_X`、`LIDAR_OFFSET_Y`、`LIDAR_OFFSET_YAW`（摆已知柱子观察 `Lidar_ObsGrids` / `Lidar_ObsCnt`）。
    - 满载过冲/点头时调低 `CAR_MAX_RPM`、`CAR_ACCEL_RPM_S`、`CAR_BRAKE_DECEL`。
 
 ---
 
 ## 四、分步上线调车顺序
 
-1. **离线桌面验证**：只接核心板 + 雷达 + 里程计，Keil Watch 观察 `g_mission.odom.pose`、`g_mission.obs_grids`、`g_mission.plan`。
+1. **离线桌面验证**：只接核心板 + 雷达 + 里程计，Keil Watch 直接观察 `Odom_X` / `Odom_Y` / `Odom_Yaw`、`Lidar_ObsGrids`、`Map_Plan`、`Mission_CurState`。
 2. **架空验证四轮方向**：确保闭环输出与期望方向 100% 一致。
 3. **闭环直线/方框测试**：先关雷达（`m->use_lidar = false`）或平地测单段，确认过 400 mm 窄道不飘不晃。
 4. **无障 8 段走图 → 摆柱绕障 8 段走图 → 在 `Mission_2027.c` 的 `Station_*` 函数里接入机械臂与视觉**。

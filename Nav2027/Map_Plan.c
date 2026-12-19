@@ -5,9 +5,7 @@
 #include <string.h>
 
 /*
- * ============================================================================
- * 3x3 安全通道节点 (N0..N8)、道路边 (E1..E12) 与 5x5 蛇形障碍格 (0..24)
- * ============================================================================
+ * 3x3 安全通道节点 (N0..N8)、道路边 (E1..E12) 与 5x5 蛇形障碍格 (0..24)：
  *   [Y=340 ]  N7(2030,340) <--- E8 --- N4(原料,1200) <--- E3 --- N0(1区出口,300)
  *                 |                      |                       |
  *                E11                    E6                      E1
@@ -17,107 +15,56 @@
  *                E12                    E7                      E2
  *                 v                      v                       v
  *   [Y=2030]  N8(2030,2030) <-- E10 -- N3(加工,1200) <---- E5 --- N2(2区出口,300)
- *
- * 5x5 蛇形方格（480mm/格）-> 封锁边：
- *   24(-)       15(E8)    14(-)     5(E3)    4(-)     row=0 [Top]
- *   23(E11)     16(-)     13(E6)    6(-)     3(E1)    row=1
- *   22(-)       17(E9)    12(-)     7(E4)    2(E2)    row=2
- *   21(E12)     18(-)     11(E7)    8(-)     1(E2)    row=3
- *   20(E10/12)  19(E10)   10(-)     9(E5)    0(-)     row=4 [Bottom]
- * ============================================================================
  */
 
 typedef enum {
-    NODE_ZONE1 = 0,
-    NODE_QR    = 1,
-    NODE_ZONE2 = 2,
-    NODE_PROC  = 3,
-    NODE_RAW   = 4,
-    NODE_MID   = 5,
-    NODE_SAVE  = 6,
-    NODE_TL    = 7,
-    NODE_BL    = 8,
+    NODE_ZONE1 = 0, NODE_QR = 1, NODE_ZONE2 = 2,
+    NODE_PROC  = 3, NODE_RAW = 4, NODE_MID = 5,
+    NODE_SAVE  = 6, NODE_TL = 7, NODE_BL = 8,
     NODE_NUM   = 9
 } Map_NodeId;
 
-typedef struct {
-    int32_t id;
-    int32_t x;
-    int32_t y;
-} Map_Node;
-
-typedef struct {
-    int32_t id;
-    int32_t from;
-    int32_t to;
-    int32_t cost;
-    bool blocked;
-} Map_Edge;
-
-typedef struct {
-    float g;
-    float f;
-    float yaw;
-    int32_t node;
-    int32_t parent;
-    bool closed;
-} AStar_State;
-
-typedef struct {
-    int32_t count;
-    int32_t edges[2];
-} Grid_EdgeEntry;
+typedef struct { int32_t id, x, y; } Map_Node;
+typedef struct { int32_t id, from, to, cost; bool blocked; } Map_Edge;
+typedef struct { float g, f, yaw; int32_t node, parent; bool closed; } AStar_State;
+typedef struct { int32_t count, edges[2]; } Grid_EdgeEntry;
 
 #define START_STATE     (2 * MAP_MAX_EDGES)
 #define GOAL_STATE      (START_STATE + 1)
 #define SEARCH_NUM      (GOAL_STATE + 1)
 
+/* 全局启停区档案与规划结果 */
+Map_StartInfo Map_Start;
+Map_PlanResult Map_Plan;
+
 static const int32_t k_node_xy[NODE_NUM][2] = {
-    {NODE0_X, NODE0_Y}, // N0: 1号区出口角点
-    {NODE1_X, NODE1_Y}, // N1: 扫码区
-    {NODE2_X, NODE2_Y}, // N2: 2号区出口角点
-    {NODE3_X, NODE3_Y}, // N3: 粗加工走廊
-    {NODE4_X, NODE4_Y}, // N4: 原料走廊
-    {NODE5_X, NODE5_Y}, // N5: 中心交叉点
-    {NODE6_X, NODE6_Y}, // N6: 暂存走廊
-    {NODE7_X, NODE7_Y}, // N7: 左上角点
-    {NODE8_X, NODE8_Y}  // N8: 左下角点
+    {NODE0_X, NODE0_Y}, {NODE1_X, NODE1_Y}, {NODE2_X, NODE2_Y},
+    {NODE3_X, NODE3_Y}, {NODE4_X, NODE4_Y}, {NODE5_X, NODE5_Y},
+    {NODE6_X, NODE6_Y}, {NODE7_X, NODE7_Y}, {NODE8_X, NODE8_Y}
 };
 
 static const int32_t k_edge_def[12][3] = {
-    { 1, NODE_ZONE1, NODE_QR   },
-    { 2, NODE_QR,    NODE_ZONE2},
-    { 3, NODE_ZONE1, NODE_RAW  },
-    { 4, NODE_QR,    NODE_MID  },
-    { 5, NODE_ZONE2, NODE_PROC },
-    { 6, NODE_RAW,   NODE_MID  },
-    { 7, NODE_MID,   NODE_PROC },
-    { 8, NODE_RAW,   NODE_TL   },
-    { 9, NODE_MID,   NODE_SAVE },
-    {10, NODE_PROC,  NODE_BL   },
-    {11, NODE_TL,    NODE_SAVE },
-    {12, NODE_SAVE,  NODE_BL   }
+    { 1, NODE_ZONE1, NODE_QR   }, { 2, NODE_QR,    NODE_ZONE2},
+    { 3, NODE_ZONE1, NODE_RAW  }, { 4, NODE_QR,    NODE_MID  },
+    { 5, NODE_ZONE2, NODE_PROC }, { 6, NODE_RAW,   NODE_MID  },
+    { 7, NODE_MID,   NODE_PROC }, { 8, NODE_RAW,   NODE_TL   },
+    { 9, NODE_MID,   NODE_SAVE }, {10, NODE_PROC,  NODE_BL   },
+    {11, NODE_TL,    NODE_SAVE }, {12, NODE_SAVE,  NODE_BL   }
 };
 
-/* 5x5 蛇形方格编号 -> 封锁的通道边 */
 static const Grid_EdgeEntry k_grid_edges[MAP_GRID_NUM] = {
-    {0, { 0,  0}}, {1, { 2,  0}}, {1, { 2,  0}}, {1, { 1,  0}}, {0, { 0,  0}}, // 0..4
-    {1, { 3,  0}}, {0, { 0,  0}}, {1, { 4,  0}}, {0, { 0,  0}}, {1, { 5,  0}}, // 5..9
-    {0, { 0,  0}}, {1, { 7,  0}}, {0, { 0,  0}}, {1, { 6,  0}}, {0, { 0,  0}}, // 10..14
-    {1, { 8,  0}}, {0, { 0,  0}}, {1, { 9,  0}}, {0, { 0,  0}}, {1, {10,  0}}, // 15..19
-    {2, {12, 10}}, {1, {12,  0}}, {0, { 0,  0}}, {1, {11,  0}}, {0, { 0,  0}}  // 20..24
+    {0, { 0,  0}}, {1, { 2,  0}}, {1, { 2,  0}}, {1, { 1,  0}}, {0, { 0,  0}},
+    {1, { 3,  0}}, {0, { 0,  0}}, {1, { 4,  0}}, {0, { 0,  0}}, {1, { 5,  0}},
+    {0, { 0,  0}}, {1, { 7,  0}}, {0, { 0,  0}}, {1, { 6,  0}}, {0, { 0,  0}},
+    {1, { 8,  0}}, {0, { 0,  0}}, {1, { 9,  0}}, {0, { 0,  0}}, {1, {10,  0}},
+    {2, {12, 10}}, {1, {12,  0}}, {0, { 0,  0}}, {1, {11,  0}}, {0, { 0,  0}}
 };
 
-/* 固定 8 段比赛路线的起点和终点节点 */
 static int32_t s_stages[STAGE_NUM][2] = {
-    {NODE_ZONE1, NODE_QR   }, // STAGE_QRCODE
-    {NODE_QR,    NODE_RAW  }, // STAGE_RAW_1
-    {NODE_RAW,   NODE_PROC }, // STAGE_PROC_1
-    {NODE_PROC,  NODE_SAVE }, // STAGE_SAVE_1
-    {NODE_SAVE,  NODE_RAW  }, // STAGE_RAW_2
-    {NODE_RAW,   NODE_PROC }, // STAGE_PROC_2
-    {NODE_PROC,  NODE_SAVE }, // STAGE_SAVE_2
-    {NODE_SAVE,  NODE_ZONE1}  // STAGE_GO_HOME
+    {NODE_ZONE1, NODE_QR   }, {NODE_QR,   NODE_RAW  },
+    {NODE_RAW,   NODE_PROC }, {NODE_PROC, NODE_SAVE },
+    {NODE_SAVE,  NODE_RAW  }, {NODE_RAW,  NODE_PROC },
+    {NODE_PROC,  NODE_SAVE }, {NODE_SAVE, NODE_ZONE1}
 };
 
 static const Map_StartInfo k_start_info[2] = {
@@ -137,19 +84,15 @@ static int32_t s_edge_num = 0;
 static AStar_State s_states[SEARCH_NUM];
 static uint8_t s_zone = START_ZONE_1;
 
-/* 内部辅助声明 */
 static float Map_EdgeYaw(int32_t from, int32_t to);
 static float Map_TurnDeg(float from_yaw, float to_yaw);
 static float Map_TurnCost(float from_yaw, float to_yaw);
 static int32_t Map_Manhattan(int32_t a, int32_t b);
 static void Map_RefreshEdgeCosts(void);
-static bool Map_RunAStar(int32_t stage, Map_PlanResult *result);
+static bool Map_RunAStar(int32_t stage);
 
-/* ==================== 1. 对外接口：初始化、选区与规划 ==================== */
+/* ==================== 1. 对外接口 ==================== */
 
-/**
-  * @brief  初始化 3x3 通道节点与 12 条无向可行边
-  */
 void Map_Init(void)
 {
     for (int32_t i = 0; i < NODE_NUM; i++) {
@@ -164,21 +107,19 @@ void Map_Init(void)
         s_edges[i].to = k_edge_def[i][2];
         s_edges[i].blocked = false;
     }
+    Map_Start = k_start_info[s_zone - 1];
     Map_RefreshEdgeCosts();
 }
 
-/**
-  * @brief  切换 1/2 号启停区并更新首末段拓扑节点
-  */
 bool Map_SetStartZone(uint8_t zone)
 {
     if (zone != START_ZONE_1 && zone != START_ZONE_2) {
         return false;
     }
     s_zone = zone;
-    const Map_StartInfo *info = &k_start_info[s_zone - 1];
-    s_stages[STAGE_QRCODE][0] = info->entry_node;
-    s_stages[STAGE_GO_HOME][1] = info->entry_node;
+    Map_Start = k_start_info[s_zone - 1];
+    s_stages[STAGE_QRCODE][0] = Map_Start.entry_node;
+    s_stages[STAGE_GO_HOME][1] = Map_Start.entry_node;
     return true;
 }
 
@@ -187,14 +128,6 @@ uint8_t Map_GetStartZone(void)
     return s_zone;
 }
 
-const Map_StartInfo *Map_GetStartInfo(void)
-{
-    return &k_start_info[s_zone - 1];
-}
-
-/**
-  * @brief  世界坐标 (x, y) 转换为 5x5 蛇形障碍格编号 (0~24)，出界或压边返回 -1
-  */
 int32_t Map_XYToGrid(float x, float y, float cell_margin)
 {
     if (x < 0.0f || x >= MAP_SIZE_MM || y < 0.0f || y >= MAP_SIZE_MM) {
@@ -222,11 +155,11 @@ int32_t Map_GridToEdges(int32_t grid_id, int32_t edges_out[2])
     if (edges_out == NULL || grid_id < 0 || grid_id >= MAP_GRID_NUM) {
         return 0;
     }
-    const Grid_EdgeEntry *e = &k_grid_edges[grid_id];
-    for (int32_t i = 0; i < e->count; i++) {
-        edges_out[i] = e->edges[i];
+    Grid_EdgeEntry e = k_grid_edges[grid_id];
+    for (int32_t i = 0; i < e.count; i++) {
+        edges_out[i] = e.edges[i];
     }
-    return e->count;
+    return e.count;
 }
 
 bool Map_GetDockYaw(int32_t stage, float *yaw_deg)
@@ -250,36 +183,28 @@ bool Map_GetDockYaw(int32_t stage, float *yaw_deg)
         case STAGE_SAVE_2:
             *yaw_deg = DOCK_YAW_SAVE;
             return true;
-        case STAGE_GO_HOME: {
-            const Map_StartInfo *info = Map_GetStartInfo();
-            if (!info->need_park) {
+        case STAGE_GO_HOME:
+            if (!Map_Start.need_park) {
                 return false;
             }
-            *yaw_deg = info->park_yaw;
+            *yaw_deg = Map_Start.park_yaw;
             return true;
-        }
         default:
             return false;
     }
 }
 
-/**
-  * @brief  输入障碍格编号清单，用 A* 一次性算完全场 8 段绕障路线
-  */
-void Map_PlanAll(const int32_t *obs_grids, int32_t obs_cnt, Map_PlanResult *result)
+void Map_PlanAll(const int32_t *obs_grids, int32_t obs_cnt)
 {
-    if (result == NULL) {
-        return;
-    }
-    memset(result, 0, sizeof(*result));
-    const Map_StartInfo *info = Map_GetStartInfo();
-    result->start_zone = info->zone;
+    memset(&Map_Plan, 0, sizeof(Map_Plan));
+    Map_Start = k_start_info[s_zone - 1];
+    Map_Plan.start_zone = Map_Start.zone;
 
     if (obs_grids == NULL || obs_cnt < 0) {
         obs_cnt = 0;
     }
 
-    /* 1. 重置图并把障碍格映射成封锁的边 */
+    /* 1. 重置通道图，把障碍格映射为封锁的边 */
     Map_Init();
     for (int32_t i = 0; i < obs_cnt; i++) {
         int32_t blocked[2];
@@ -294,42 +219,41 @@ void Map_PlanAll(const int32_t *obs_grids, int32_t obs_cnt, Map_PlanResult *resu
         }
     }
 
-    /* 2. 逐段运行 A* 规划（第 0 段临时把入口节点挪到出库过渡点以精确计距） */
+    /* 2. 逐段运行 A* 规划 */
     for (int32_t st = 0; st < STAGE_NUM; st++) {
-        int32_t entry = info->entry_node;
+        int32_t entry = Map_Start.entry_node;
         int32_t saved_x = s_nodes[entry].x;
         int32_t saved_y = s_nodes[entry].y;
         int32_t exit_dist = 0;
 
         if (st == STAGE_QRCODE) {
-            exit_dist = (int32_t)(fabsf(info->exit_x - info->init_x) +
-                                  fabsf(info->exit_y - info->init_y));
-            s_nodes[entry].x = (int32_t)info->exit_x;
-            s_nodes[entry].y = (int32_t)info->exit_y;
+            exit_dist = (int32_t)(fabsf(Map_Start.exit_x - Map_Start.init_x) +
+                                  fabsf(Map_Start.exit_y - Map_Start.init_y));
+            s_nodes[entry].x = (int32_t)Map_Start.exit_x;
+            s_nodes[entry].y = (int32_t)Map_Start.exit_y;
             Map_RefreshEdgeCosts();
         }
 
-        result->ok[st] = Map_RunAStar(st, result);
+        Map_Plan.ok[st] = Map_RunAStar(st);
 
         if (st == STAGE_QRCODE) {
-            if (result->ok[st]) {
-                result->dist_mm[st] += exit_dist;
-                result->total_cost[st] += (float)exit_dist;
+            if (Map_Plan.ok[st]) {
+                Map_Plan.dist_mm[st] += exit_dist;
+                Map_Plan.total_cost[st] += (float)exit_dist;
             }
             s_nodes[entry].x = saved_x;
             s_nodes[entry].y = saved_y;
             Map_RefreshEdgeCosts();
         }
 
-        if (st == STAGE_GO_HOME && result->ok[st] && info->need_park) {
-            int32_t park_dist = (int32_t)(fabsf(info->park_x - (float)saved_x) +
-                                          fabsf(info->park_y - (float)saved_y));
-            result->dist_mm[st] += park_dist;
-            result->total_cost[st] += (float)park_dist;
+        if (st == STAGE_GO_HOME && Map_Plan.ok[st] && Map_Start.need_park) {
+            int32_t park_dist = (int32_t)(fabsf(Map_Start.park_x - (float)saved_x) +
+                                          fabsf(Map_Start.park_y - (float)saved_y));
+            Map_Plan.dist_mm[st] += park_dist;
+            Map_Plan.total_cost[st] += (float)park_dist;
         }
-
-        if (!result->ok[st]) {
-            result->len[st] = 0;
+        if (!Map_Plan.ok[st]) {
+            Map_Plan.len[st] = 0;
         }
     }
 }
@@ -364,13 +288,12 @@ bool Map_GetEdgeTarget(int32_t signed_edge, float *tx, float *ty)
     return Map_GetEdgePoints(signed_edge, &sx, &sy, tx, ty);
 }
 
-/* ==================== 2. 内部代价计算与带转向代价 A* ==================== */
+/* ==================== 2. 内部代价与 A* 搜索 ==================== */
 
 static float Map_EdgeYaw(int32_t from, int32_t to)
 {
-    float dx = (float)(s_nodes[to].x - s_nodes[from].x);
-    float dy = (float)(s_nodes[to].y - s_nodes[from].y);
-    return Math_RadToDeg(atan2f(-dx, dy));
+    return Math_RadToDeg(atan2f(-(float)(s_nodes[to].x - s_nodes[from].x),
+                                 (float)(s_nodes[to].y - s_nodes[from].y)));
 }
 
 static float Map_TurnDeg(float from_yaw, float to_yaw)
@@ -382,10 +305,7 @@ static float Map_TurnDeg(float from_yaw, float to_yaw)
 static float Map_TurnCost(float from_yaw, float to_yaw)
 {
     float ang = Map_TurnDeg(from_yaw, to_yaw);
-    if (ang <= 0.0f) {
-        return 0.0f;
-    }
-    return PLAN_TURN_BASE_COST + PLAN_TURN_90_COST * (ang / 90.0f);
+    return (ang <= 0.0f) ? 0.0f : (PLAN_TURN_BASE_COST + PLAN_TURN_90_COST * (ang / 90.0f));
 }
 
 static int32_t Map_Manhattan(int32_t a, int32_t b)
@@ -402,18 +322,17 @@ static void Map_RefreshEdgeCosts(void)
     }
 }
 
-static bool Map_RunAStar(int32_t stage, Map_PlanResult *result)
+static bool Map_RunAStar(int32_t stage)
 {
     int32_t start_node = s_stages[stage][0];
     int32_t end_node = s_stages[stage][1];
-    float start_yaw = Map_GetStartInfo()->exit_yaw;
+    float start_yaw = Map_Start.exit_yaw;
     if (stage > 0) {
         (void)Map_GetDockYaw(stage - 1, &start_yaw);
     }
     float dock_yaw = 0.0f;
     bool has_dock = Map_GetDockYaw(stage, &dock_yaw);
 
-    /* 1. 初始化开放集合与起点状态（每条无向边拆成正/反两个有向状态以记录进入车头朝向） */
     for (int32_t i = 0; i < SEARCH_NUM; i++) {
         s_states[i].g = FLT_MAX;
         s_states[i].f = FLT_MAX;
@@ -431,7 +350,6 @@ static bool Map_RunAStar(int32_t stage, Map_PlanResult *result)
     s_states[START_STATE].g    = 0.0f;
     s_states[START_STATE].f    = (float)Map_Manhattan(start_node, end_node);
 
-    /* 2. 循环选取 f 值最小的状态并展开邻居 */
     for (;;) {
         int32_t cur = -1;
         float min_f = FLT_MAX;
@@ -441,19 +359,12 @@ static bool Map_RunAStar(int32_t stage, Map_PlanResult *result)
                 min_f = s_states[i].f;
             }
         }
-        if (cur < 0) {
-            return false;                               // 无可达路径
-        }
-        if (cur == GOAL_STATE) {
-            break;                                      // 找到最优路径
-        }
+        if (cur < 0) return false;
+        if (cur == GOAL_STATE) break;
 
         s_states[cur].closed = true;
-
-        /* 3. 到达终点节点时叠加最后一次对接转向代价 */
         if (s_states[cur].node == end_node) {
-            float turn_c = has_dock ? Map_TurnCost(s_states[cur].yaw, dock_yaw) : 0.0f;
-            float new_g = s_states[cur].g + turn_c;
+            float new_g = s_states[cur].g + (has_dock ? Map_TurnCost(s_states[cur].yaw, dock_yaw) : 0.0f);
             if (new_g < s_states[GOAL_STATE].g) {
                 s_states[GOAL_STATE].g = new_g;
                 s_states[GOAL_STATE].f = new_g;
@@ -463,23 +374,16 @@ static bool Map_RunAStar(int32_t stage, Map_PlanResult *result)
             continue;
         }
 
-        /* 4. 展开当前节点的相邻无障碍边 */
         int32_t cur_node = s_states[cur].node;
         float cur_yaw = s_states[cur].yaw;
         for (int32_t i = 0; i < s_edge_num; i++) {
-            if (s_edges[i].blocked) {
-                continue;
-            }
+            if (s_edges[i].blocked) continue;
             int32_t next;
-            if (s_edges[i].from == cur_node) {
-                next = 2 * i;
-            } else if (s_edges[i].to == cur_node) {
-                next = 2 * i + 1;
-            } else {
-                continue;
-            }
-            float step_c = (float)s_edges[i].cost + Map_TurnCost(cur_yaw, s_states[next].yaw);
-            float new_g = s_states[cur].g + step_c;
+            if (s_edges[i].from == cur_node) next = 2 * i;
+            else if (s_edges[i].to == cur_node) next = 2 * i + 1;
+            else continue;
+
+            float new_g = s_states[cur].g + (float)s_edges[i].cost + Map_TurnCost(cur_yaw, s_states[next].yaw);
             if (new_g < s_states[next].g) {
                 s_states[next].g = new_g;
                 s_states[next].f = new_g + (float)Map_Manhattan(s_states[next].node, end_node);
@@ -489,47 +393,40 @@ static bool Map_RunAStar(int32_t stage, Map_PlanResult *result)
         }
     }
 
-    /* 5. 从终点回溯并翻转为正序带符号边序列，同时统计里程与转向 */
     int32_t cnt = 0;
     int32_t cursor = s_states[GOAL_STATE].parent;
     while (cursor != START_STATE) {
-        if (cursor < 0 || cnt >= MAP_MAX_PATH_LEN) {
-            return false;
-        }
+        if (cursor < 0 || cnt >= MAP_MAX_PATH_LEN) return false;
         int32_t eidx = cursor / 2;
         int32_t sign = ((cursor % 2) == 0) ? 1 : -1;
-        result->edge_path[stage][cnt++] = sign * s_edges[eidx].id;
+        Map_Plan.edge_path[stage][cnt++] = sign * s_edges[eidx].id;
         cursor = s_states[cursor].parent;
     }
     for (int32_t k = 0; k < cnt / 2; k++) {
-        int32_t tmp = result->edge_path[stage][k];
-        result->edge_path[stage][k] = result->edge_path[stage][cnt - 1 - k];
-        result->edge_path[stage][cnt - 1 - k] = tmp;
+        int32_t tmp = Map_Plan.edge_path[stage][k];
+        Map_Plan.edge_path[stage][k] = Map_Plan.edge_path[stage][cnt - 1 - k];
+        Map_Plan.edge_path[stage][cnt - 1 - k] = tmp;
     }
 
-    result->len[stage] = cnt;
-    result->total_cost[stage] = s_states[GOAL_STATE].g;
+    Map_Plan.len[stage] = cnt;
+    Map_Plan.total_cost[stage] = s_states[GOAL_STATE].g;
 
     float prev_yaw = start_yaw;
     for (int32_t k = 0; k <= cnt; k++) {
         float step_yaw;
         if (k == cnt) {
-            if (!has_dock) {
-                break;
-            }
+            if (!has_dock) break;
             step_yaw = dock_yaw;
         } else {
-            int32_t se = result->edge_path[stage][k];
+            int32_t se = Map_Plan.edge_path[stage][k];
             int32_t eidx = ((se < 0) ? -se : se) - 1;
             int32_t st_idx = 2 * eidx + ((se < 0) ? 1 : 0);
             step_yaw = s_states[st_idx].yaw;
-            result->dist_mm[stage] += s_edges[eidx].cost;
+            Map_Plan.dist_mm[stage] += s_edges[eidx].cost;
         }
         float td = Map_TurnDeg(prev_yaw, step_yaw);
-        if (td > 0.0f) {
-            result->turn_cnt[stage]++;
-        }
-        result->turn_deg[stage] += td;
+        if (td > 0.0f) Map_Plan.turn_cnt[stage]++;
+        Map_Plan.turn_deg[stage] += td;
         prev_yaw = step_yaw;
     }
     return true;

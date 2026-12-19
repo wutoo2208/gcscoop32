@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 #include "Car_Math.h"
-#include "Lidar_S2.h"
 #include "Odom_Pos.h"
 
 #ifdef __cplusplus
@@ -20,10 +19,11 @@ bool BSP_IsStartPressed(void);                              // PC9 唯一启动�
 uint8_t BSP_ReadZoneSwitch(void);                           // PE2 拨码：高=1区，低=2区
 
 void BSP_LidarSend(const uint8_t *data, uint16_t len);      // USART3 发指令给思岚 S2
-uint16_t BSP_LidarRead(Lidar_Dev *lidar, uint32_t now_ms);  // 排干雷达 DMA（传 NULL 仅丢弃）
+uint16_t BSP_LidarRead(uint32_t now_ms);                    // 排干雷达 DMA 并喂入 Lidar_S2
+void BSP_LidarClear(void);                                  // 丢弃发令前的雷达残留字节
 
 void BSP_OdomSend(const uint8_t *data, uint16_t len);       // UART4 发指令给里程计
-uint16_t BSP_OdomRead(Odom_Dev *odom, uint32_t now_ms);     // 排干里程计 DMA
+uint16_t BSP_OdomRead(uint32_t now_ms);                     // 排干里程计 DMA 并喂入 Odom_Pos
 
 void BSP_MotorEnable(bool enable);                          // CAN 使能/失能全部 4 个电机
 void BSP_MotorSetRpm(const float rpm[WHEEL_NUM]);           // CAN 同步下发四轮转速

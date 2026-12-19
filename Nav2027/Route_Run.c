@@ -1,124 +1,119 @@
 #include "Route_Run.h"
 
 #include <math.h>
-#include <string.h>
 
-/*
- * 走图流程：
- *   出库平移 -> 逐边(需要则转向 -> 直行) -> 工位对接转向 -> 停稳等动作(ROUTE_WAIT_ACTION)
- *            -> 上层调用 Route_Continue() -> 退回安全点 -> 下一段 ... -> 终局转正入库 -> DONE
- */
+#include "Chassis_Ctrl.h"
+#include "Map_Plan.h"
+#include "Odom_Pos.h"
 
-static void Route_SetFault(Route_Runner *rr, Chassis_Ctrl *chassis, Route_Fault err);
-static void Route_GoNextEdge(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose);
-static void Route_OnEdgeArrived(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose);
-static bool Route_SubmitForward(Route_Runner *rr, Chassis_Ctrl *chassis);
-static bool Route_GetLeavePoint(uint8_t stage, float *x, float *y, float *yaw);
+Route_State Route_CurState = ROUTE_IDLE;
+Route_Fault Route_CurFault = ROUTE_ERR_NONE;
+uint8_t Route_StageIdx = 0;
+uint8_t Route_DoneStage = STAGE_NONE;
+int32_t Route_CurEdge = 0;
+float Route_TgtX = 0.0f, Route_TgtY = 0.0f, Route_TgtYaw = 0.0f;
 
-/* ==================== 1. 对外控制接口 ==================== */
+static uint8_t s_edge_idx = 0;
 
-bool Route_Start(Route_Runner *rr, const Map_PlanResult *plan, Chassis_Ctrl *chassis)
+static void SetFault(Route_Fault err);
+static void GoNextEdge(void);
+static void OnEdgeArrived(void);
+static bool SubmitForward(void);
+static bool GetLeavePoint(uint8_t stage, float *x, float *y, float *yaw);
+
+/* ==================== 1. 对外接口 ==================== */
+
+bool Route_Start(void)
 {
-    if (rr == NULL || chassis == NULL) {
+    Route_CurState = ROUTE_IDLE;
+    Route_CurFault = ROUTE_ERR_NONE;
+    Route_StageIdx = 0;
+    Route_DoneStage = STAGE_NONE;
+    Route_CurEdge = 0;
+    s_edge_idx = 0;
+
+    if (Map_Plan.start_zone != Map_GetStartZone()) {
+        SetFault(ROUTE_ERR_PLAN);
         return false;
     }
-    memset(rr, 0, sizeof(*rr));
-
-    if (plan == NULL || plan->start_zone != Map_GetStartZone()) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_PLAN);
-        return false;
-    }
-
-    uint16_t total = 0;
     for (int st = 0; st < STAGE_NUM; st++) {
-        if (!plan->ok[st] || plan->len[st] <= 0 || plan->len[st] > MAP_MAX_PATH_LEN) {
-            Route_SetFault(rr, chassis, ROUTE_ERR_PLAN);
+        if (!Map_Plan.ok[st] || Map_Plan.len[st] <= 0 || Map_Plan.len[st] > MAP_MAX_PATH_LEN) {
+            SetFault(ROUTE_ERR_PLAN);
             return false;
         }
-        total = (uint16_t)(total + (uint16_t)plan->len[st]);
     }
 
-    rr->plan = *plan;
-    rr->start_info = *Map_GetStartInfo();
-    rr->done_stage = STAGE_NONE;
-    rr->total_wp = total;
-
-    /* 第一步：保持摆车朝向全向移出蓝块到安全角点 */
-    rr->tgt_x = rr->start_info.exit_x;
-    rr->tgt_y = rr->start_info.exit_y;
-    rr->tgt_yaw = rr->start_info.exit_yaw;
-    if (!Chassis_GoToXYLimit(chassis, rr->tgt_x, rr->tgt_y, rr->tgt_yaw, CAR_EXIT_RPM, true)) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    /* 第一步：保持摆车朝向移出启停区蓝块到安全角点 */
+    Route_TgtX = Map_Start.exit_x;
+    Route_TgtY = Map_Start.exit_y;
+    Route_TgtYaw = Map_Start.exit_yaw;
+    if (!Chassis_GoToLimit(Route_TgtX, Route_TgtY, Route_TgtYaw, CAR_EXIT_RPM, true)) {
+        SetFault(ROUTE_ERR_CHASSIS);
         return false;
     }
-    rr->state = ROUTE_EXIT_START;
+    Route_CurState = ROUTE_EXIT_START;
     return true;
 }
 
-void Route_Step(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose)
+void Route_Step(void)
 {
-    if (rr == NULL || chassis == NULL) {
+    if (Route_CurState == ROUTE_IDLE || Route_CurState == ROUTE_WAIT_ACTION ||
+        Route_CurState == ROUTE_DONE || Route_CurState == ROUTE_FAULT) {
         return;
     }
-    if (rr->state == ROUTE_IDLE || rr->state == ROUTE_WAIT_ACTION ||
-        rr->state == ROUTE_DONE || rr->state == ROUTE_FAULT) {
+    if (Chassis_CurState == CHASSIS_FAULT) {
+        SetFault(ROUTE_ERR_CHASSIS);
         return;
     }
-    if (chassis->state == CHASSIS_FAULT) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    if (Chassis_CurState != CHASSIS_DONE) {
         return;
-    }
-    if (chassis->state != CHASSIS_DONE) {
-        return;                                 // 还在运动中，继续等到位
     }
 
-    switch (rr->state) {
+    switch (Route_CurState) {
         case ROUTE_EXIT_START:
-            if (pose == NULL ||
-                hypotf(pose->x - rr->start_info.exit_x, pose->y - rr->start_info.exit_y) > chassis->cfg.pass_pos) {
-                Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+            if (hypotf(Odom_X - Map_Start.exit_x, Odom_Y - Map_Start.exit_y) > Chassis_Param.pass_pos) {
+                SetFault(ROUTE_ERR_CHASSIS);
                 return;
             }
-            rr->exit_done = true;
-            Route_GoNextEdge(rr, chassis, pose);
+            GoNextEdge();
             break;
 
         case ROUTE_TURN:
-            if (!Route_SubmitForward(rr, chassis)) {
-                Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+            if (!SubmitForward()) {
+                SetFault(ROUTE_ERR_CHASSIS);
                 return;
             }
-            rr->state = ROUTE_MOVE;
+            Route_CurState = ROUTE_MOVE;
             break;
 
         case ROUTE_MOVE:
-            Route_OnEdgeArrived(rr, chassis, pose);
+            OnEdgeArrived();
             break;
 
         case ROUTE_DOCK_TURN:
         case ROUTE_PARK_MOVE:
-            rr->state = ROUTE_WAIT_ACTION;
+            Route_CurState = ROUTE_WAIT_ACTION;
             break;
 
         case ROUTE_LEAVE_STATION:
-            rr->stage_idx++;
-            rr->edge_idx = 0;
-            Route_GoNextEdge(rr, chassis, pose);
+            Route_StageIdx++;
+            s_edge_idx = 0;
+            GoNextEdge();
             break;
 
         case ROUTE_NEXT_READY:
-            Route_GoNextEdge(rr, chassis, pose);
+            GoNextEdge();
             break;
 
         case ROUTE_PARK_TURN:
-            rr->tgt_x = rr->start_info.park_x;
-            rr->tgt_y = rr->start_info.park_y;
-            rr->tgt_yaw = rr->start_info.park_yaw;
-            if (!Chassis_GoToXYLimit(chassis, rr->tgt_x, rr->tgt_y, rr->tgt_yaw, CAR_PARK_RPM, false)) {
-                Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+            Route_TgtX = Map_Start.park_x;
+            Route_TgtY = Map_Start.park_y;
+            Route_TgtYaw = Map_Start.park_yaw;
+            if (!Chassis_GoToLimit(Route_TgtX, Route_TgtY, Route_TgtYaw, CAR_PARK_RPM, false)) {
+                SetFault(ROUTE_ERR_CHASSIS);
                 return;
             }
-            rr->state = ROUTE_PARK_MOVE;
+            Route_CurState = ROUTE_PARK_MOVE;
             break;
 
         default:
@@ -126,151 +121,142 @@ void Route_Step(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose)
     }
 }
 
-bool Route_Continue(Route_Runner *rr, Chassis_Ctrl *chassis)
+bool Route_Continue(void)
 {
-    if (rr == NULL || chassis == NULL || rr->state != ROUTE_WAIT_ACTION) {
+    if (Route_CurState != ROUTE_WAIT_ACTION) {
         return false;
     }
-    if (rr->done_stage >= STAGE_GO_HOME) {
-        rr->state = ROUTE_DONE;
+    if (Route_DoneStage >= STAGE_GO_HOME) {
+        Route_CurState = ROUTE_DONE;
         return true;
     }
 
     float lx = 0.0f, ly = 0.0f, lyaw = 0.0f;
-    if (Route_GetLeavePoint(rr->done_stage, &lx, &ly, &lyaw)) {
-        rr->tgt_x = lx;
-        rr->tgt_y = ly;
-        rr->tgt_yaw = lyaw;
-        if (!Chassis_GoToXYLimit(chassis, lx, ly, lyaw, CAR_LEAVE_RPM, true)) {
-            Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    if (GetLeavePoint(Route_DoneStage, &lx, &ly, &lyaw)) {
+        Route_TgtX = lx;
+        Route_TgtY = ly;
+        Route_TgtYaw = lyaw;
+        if (!Chassis_GoToLimit(lx, ly, lyaw, CAR_LEAVE_RPM, true)) {
+            SetFault(ROUTE_ERR_CHASSIS);
             return false;
         }
-        rr->state = ROUTE_LEAVE_STATION;
+        Route_CurState = ROUTE_LEAVE_STATION;
         return true;
     }
 
-    rr->stage_idx++;
-    rr->edge_idx = 0;
-    rr->state = ROUTE_NEXT_READY;
+    Route_StageIdx++;
+    s_edge_idx = 0;
+    Route_CurState = ROUTE_NEXT_READY;
     return true;
 }
 
-void Route_Stop(Route_Runner *rr, Chassis_Ctrl *chassis)
+void Route_Stop(void)
 {
-    if (chassis != NULL) {
-        Chassis_Stop(chassis);
-    }
-    if (rr != NULL) {
-        memset(rr, 0, sizeof(*rr));
-    }
+    Chassis_Stop();
+    Route_CurState = ROUTE_IDLE;
+    Route_CurFault = ROUTE_ERR_NONE;
+    Route_StageIdx = 0;
+    Route_DoneStage = STAGE_NONE;
+    Route_CurEdge = 0;
+    s_edge_idx = 0;
 }
 
-/* ==================== 2. 内部阶段切换辅助 ==================== */
+/* ==================== 2. 内部阶段切换 ==================== */
 
-static void Route_SetFault(Route_Runner *rr, Chassis_Ctrl *chassis, Route_Fault err)
+static void SetFault(Route_Fault err)
 {
-    rr->fault = err;
-    rr->state = ROUTE_FAULT;
-    if (chassis != NULL) {
-        Chassis_Stop(chassis);
-    }
+    Route_CurFault = err;
+    Route_CurState = ROUTE_FAULT;
+    Chassis_Stop();
 }
 
-static bool Route_SubmitForward(Route_Runner *rr, Chassis_Ctrl *chassis)
+static bool SubmitForward(void)
 {
-    bool is_last = (rr->stage_idx == STAGE_GO_HOME) &&
-                   ((int32_t)(rr->edge_idx + 1) >= rr->plan.len[rr->stage_idx]);
-    bool pass_mode = !is_last;
-    return Chassis_GoToXYLimit(chassis, rr->tgt_x, rr->tgt_y, rr->tgt_yaw,
-                               chassis->cfg.max_rpm, pass_mode);
+    bool is_last = (Route_StageIdx == STAGE_GO_HOME) &&
+                   ((int32_t)(s_edge_idx + 1) >= Map_Plan.len[Route_StageIdx]);
+    return Chassis_GoToLimit(Route_TgtX, Route_TgtY, Route_TgtYaw, Chassis_Param.max_rpm, !is_last);
 }
 
-static void Route_GoNextEdge(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose)
+static void GoNextEdge(void)
 {
-    if (rr->edge_idx >= (uint8_t)rr->plan.len[rr->stage_idx]) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_EDGE);
+    if (s_edge_idx >= (uint8_t)Map_Plan.len[Route_StageIdx]) {
+        SetFault(ROUTE_ERR_EDGE);
         return;
     }
 
-    int32_t se = rr->plan.edge_path[rr->stage_idx][rr->edge_idx];
+    int32_t se = Map_Plan.edge_path[Route_StageIdx][s_edge_idx];
     float sx = 0.0f, sy = 0.0f, tx = 0.0f, ty = 0.0f;
     if (!Map_GetEdgePoints(se, &sx, &sy, &tx, &ty)) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_EDGE);
+        SetFault(ROUTE_ERR_EDGE);
         return;
     }
-    float dx = tx - sx;
-    float dy = ty - sy;
+    float dx = tx - sx, dy = ty - sy;
     if (fabsf(dx) < 0.1f && fabsf(dy) < 0.1f) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_EDGE);
+        SetFault(ROUTE_ERR_EDGE);
         return;
     }
 
     float yaw = Math_RadToDeg(atan2f(-dx, dy));
-    rr->cur_edge = se;
-    rr->tgt_x = tx;
-    rr->tgt_y = ty;
-    rr->tgt_yaw = yaw;
-    rr->turn_skipped = false;
+    Route_CurEdge = se;
+    Route_TgtX = tx;
+    Route_TgtY = ty;
+    Route_TgtYaw = yaw;
 
-    /* 车头已经对准通道方向就直接往前开，省一次原地停转 */
-    bool yaw_ok = (pose != NULL && pose->valid) &&
-                  (fabsf(Math_Wrap180(yaw - pose->yaw)) <= chassis->cfg.pass_yaw) &&
-                  (fabsf(pose->wz) <= chassis->cfg.pass_wz);
+    /* 车头已经对准就直接往前开，省一次原地停转 */
+    bool yaw_ok = Odom_Valid &&
+                  (fabsf(Math_Wrap180(yaw - Odom_Yaw)) <= Chassis_Param.pass_yaw) &&
+                  (fabsf(Odom_Wz) <= Chassis_Param.pass_wz);
     if (yaw_ok) {
-        if (!Route_SubmitForward(rr, chassis)) {
-            Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+        if (!SubmitForward()) {
+            SetFault(ROUTE_ERR_CHASSIS);
             return;
         }
-        rr->turn_skipped = true;
-        rr->skip_turns++;
-        rr->state = ROUTE_MOVE;
+        Route_CurState = ROUTE_MOVE;
         return;
     }
 
-    if (!Chassis_TurnToPass(chassis, yaw)) {
-        Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    if (!Chassis_TurnToPass(yaw)) {
+        SetFault(ROUTE_ERR_CHASSIS);
         return;
     }
-    rr->state = ROUTE_TURN;
+    Route_CurState = ROUTE_TURN;
 }
 
-static void Route_OnEdgeArrived(Route_Runner *rr, Chassis_Ctrl *chassis, const Odom_Pose *pose)
+static void OnEdgeArrived(void)
 {
-    rr->done_wp++;
-    rr->edge_idx++;
-
-    if ((int32_t)rr->edge_idx < rr->plan.len[rr->stage_idx]) {
-        Route_GoNextEdge(rr, chassis, pose);
+    s_edge_idx++;
+    if ((int32_t)s_edge_idx < Map_Plan.len[Route_StageIdx]) {
+        GoNextEdge();
         return;
     }
 
-    rr->done_stage = rr->stage_idx;
-    rr->cur_edge = 0;
+    Route_DoneStage = Route_StageIdx;
+    Route_CurEdge = 0;
 
-    if (rr->done_stage == STAGE_GO_HOME && rr->start_info.need_park) {
-        rr->tgt_yaw = rr->start_info.park_yaw;
-        if (!Chassis_TurnTo(chassis, rr->start_info.park_yaw)) {
-            Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    if (Route_DoneStage == STAGE_GO_HOME && Map_Start.need_park) {
+        Route_TgtYaw = Map_Start.park_yaw;
+        if (!Chassis_TurnTo(Map_Start.park_yaw)) {
+            SetFault(ROUTE_ERR_CHASSIS);
             return;
         }
-        rr->state = ROUTE_PARK_TURN;
+        Route_CurState = ROUTE_PARK_TURN;
         return;
     }
 
     float dock_yaw = 0.0f;
-    if (Map_GetDockYaw((int32_t)rr->done_stage, &dock_yaw)) {
-        rr->tgt_yaw = dock_yaw;
-        if (!Chassis_TurnTo(chassis, dock_yaw)) {
-            Route_SetFault(rr, chassis, ROUTE_ERR_CHASSIS);
+    if (Map_GetDockYaw((int32_t)Route_DoneStage, &dock_yaw)) {
+        Route_TgtYaw = dock_yaw;
+        if (!Chassis_TurnTo(dock_yaw)) {
+            SetFault(ROUTE_ERR_CHASSIS);
             return;
         }
-        rr->state = ROUTE_DOCK_TURN;
+        Route_CurState = ROUTE_DOCK_TURN;
         return;
     }
-    rr->state = ROUTE_WAIT_ACTION;
+    Route_CurState = ROUTE_WAIT_ACTION;
 }
 
-static bool Route_GetLeavePoint(uint8_t stage, float *x, float *y, float *yaw)
+static bool GetLeavePoint(uint8_t stage, float *x, float *y, float *yaw)
 {
     switch ((Stage_Id)stage) {
         case STAGE_RAW_1:

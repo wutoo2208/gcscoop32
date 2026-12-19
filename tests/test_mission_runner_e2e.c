@@ -1,5 +1,4 @@
-/* Host-only end-to-end test linking ALL 7 pure-C Nav2027 modules via Board_BSP.h mock.
- * Tests BOTH non-blocking Mission_Step20ms AND sequential blocking Mission_DriveToStage! */
+/* Host-only end-to-end test linking ALL 7 single-instance Nav2027 modules via Board_BSP.h mock. */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -8,30 +7,27 @@
 
 #include "Board_BSP.h"
 #include "Car_Config.h"
+#include "Lidar_S2.h"
 #include "Mission_2027.h"
+#include "Odom_Pos.h"
+#include "Task_Code.h"
 
 static uint32_t hw_now_ms = 0;
 static bool hw_start_btn = false;
 static uint8_t hw_zone = START_ZONE_2;
-static bool hw_motors_on = false;
-static bool hw_lidar_on = false;
-static bool hw_lidar_stopped = false;
-static bool hw_seq_mode = false;
+static bool hw_motors_on = false, hw_lidar_on = false, hw_lidar_stopped = false, hw_seq_mode = false;
 static float hw_rpm[4];
-static char hw_t0[64];
-static char hw_t1[64];
+static char hw_t0[64], hw_t1[64];
 
-static float p_x, p_y, p_yaw, p_vx, p_vy, p_wz;
-static float p_rx, p_ry, p_ryaw;
+static float p_x, p_y, p_yaw, p_vx, p_vy, p_wz, p_rx, p_ry, p_ryaw;
 static uint16_t p_seq;
 
 static const float g_obs[2][3] = {
-    { 720.0f, 2160.0f, 110.0f}, // grid 9
-    {1680.0f, 1200.0f, 110.0f}  // grid 17
+    { 720.0f, 2160.0f, 110.0f},
+    {1680.0f, 1200.0f, 110.0f}
 };
 static uint8_t g_stream[150000];
-static uint32_t g_stream_len = 0;
-static uint32_t g_stream_pos = 0;
+static uint32_t g_stream_len = 0, g_stream_pos = 0;
 
 static void step_plant(void)
 {
@@ -58,9 +54,7 @@ static void step_plant(void)
 static float raycast(float ox, float oy, float deg)
 {
     float rad = deg * (CAR_PI / 180.0f);
-    float dx = -sinf(rad);
-    float dy = cosf(rad);
-    float best = 1e6f;
+    float dx = -sinf(rad), dy = cosf(rad), best = 1e6f;
     if (dx > 1e-5f) { float t = (MAP_SIZE_MM - ox) / dx; if (t > 0 && t < best) best = t; }
     else if (dx < -1e-5f) { float t = -ox / dx; if (t > 0 && t < best) best = t; }
     if (dy > 1e-5f) { float t = (MAP_SIZE_MM - oy) / dy; if (t > 0 && t < best) best = t; }
@@ -94,8 +88,7 @@ static void make_lidar_stream(float ox, float oy, float yaw)
         for (int k = 0; k < 40; k++) {
             float ang = fmodf(w0 + (5.0f * (float)k) / 40.0f, 360.0f);
             float d = raycast(ox, oy, yaw + LIDAR_OFFSET_YAW + LIDAR_ANGLE_SIGN * ang);
-            uint16_t dm = (d > 10000.0f) ? 0 : (uint16_t)(d + 0.5f);
-            Math_WriteU16LE(&pkt[4 + 2 * k], dm);
+            Math_WriteU16LE(&pkt[4 + 2 * k], (d > 10000.0f) ? 0 : (uint16_t)(d + 0.5f));
         }
         uint8_t chk = 0;
         for (int k = 2; k < 84; k++) chk ^= pkt[k];
@@ -110,9 +103,7 @@ uint32_t BSP_GetMs(void) { return hw_now_ms; }
 bool BSP_TakeTick20ms(void)
 {
     if (hw_seq_mode) {
-        if (g_mission.state == MISSION_RUNNING) {
-            step_plant();
-        }
+        if (Mission_CurState == MISSION_RUNNING) step_plant();
         hw_now_ms += 20;
     }
     return true;
@@ -130,21 +121,21 @@ void BSP_LidarSend(const uint8_t *data, uint16_t len)
     }
 }
 
-uint16_t BSP_LidarRead(Lidar_Dev *lidar, uint32_t now_ms)
+uint16_t BSP_LidarRead(uint32_t now_ms)
 {
-    if (lidar == NULL || !hw_lidar_on || g_stream_pos >= g_stream_len) return 0;
+    if (!hw_lidar_on || g_stream_pos >= g_stream_len) return 0;
     uint32_t rem = g_stream_len - g_stream_pos;
     uint16_t chunk = (rem > 1500) ? 1500 : (uint16_t)rem;
-    Lidar_FeedBytes(lidar, &g_stream[g_stream_pos], chunk, now_ms);
+    Lidar_FeedBytes(&g_stream[g_stream_pos], chunk, now_ms);
     g_stream_pos += chunk;
     return chunk;
 }
 
+void BSP_LidarClear(void) {}
 void BSP_OdomSend(const uint8_t *data, uint16_t len) { (void)data; (void)len; }
 
-uint16_t BSP_OdomRead(Odom_Dev *odom, uint32_t now_ms)
+uint16_t BSP_OdomRead(uint32_t now_ms)
 {
-    if (odom == NULL) return 0;
     uint8_t frame[38] = {0};
     frame[0] = 0xAA; frame[1] = 0x55; frame[2] = 0x02; frame[3] = 0x01; frame[4] = 30;
     Math_WriteU16LE(&frame[5], p_seq);
@@ -155,7 +146,7 @@ uint16_t BSP_OdomRead(Odom_Dev *odom, uint32_t now_ms)
     Math_WriteU32LE(&frame[23], (uint32_t)(int32_t)(p_vx * 1000.0f));
     Math_WriteU16LE(&frame[35], Odom_CalcCrc16(&frame[2], 33));
     frame[37] = 0xA5;
-    Odom_FeedBytes(odom, frame, 38, now_ms);
+    Odom_FeedBytes(frame, 38, now_ms);
     return 38;
 }
 
@@ -186,83 +177,76 @@ static void reset_sim(void)
     p_rx = -88.0f; p_ry = 212.0f; p_ryaw = 15.0f; p_seq = 1;
 }
 
-static bool e2e_hook(uint8_t stage, Task_Info *task, void *ctx)
+static bool e2e_cb(uint8_t stage)
 {
-    (void)ctx;
     if (stage == 0) {
         char cmd[64];
-        assert(Task_ParseStr("452+321+254+312", task));
-        assert(Task_FormatScreenCode(task, "t0.txt", cmd, sizeof(cmd)) > 0);
+        assert(Task_ParseStr("452+321+254+312"));
+        assert(Task_FormatScreenCode("t0.txt", cmd, sizeof(cmd)) > 0);
         BSP_ScreenSend(cmd);
     } else if (stage >= 1 && stage <= 6) {
-        Task_AddGrab(task, true);
-        Task_AddPlace(task, true);
+        Task_AddGrab(true);
+        Task_AddPlace(true);
     }
     return true;
 }
 
-static void test_nonblocking_step_api(void)
+static void test_nonblocking(void)
 {
     reset_sim();
     hw_seq_mode = false;
-    Mission_Hooks hooks = {e2e_hook, NULL};
-    Mission_Init(&g_mission, &hooks);
-    assert(g_mission.state == MISSION_WAIT_START);
+    Mission_Init(e2e_cb);
+    assert(Mission_CurState == MISSION_WAIT_START);
 
     hw_now_ms += 20;
-    Mission_Step20ms(&g_mission, hw_now_ms);
-    assert(g_mission.state == MISSION_WAIT_START);
+    Mission_Step20ms(hw_now_ms);
+    assert(Mission_CurState == MISSION_WAIT_START);
 
     hw_start_btn = true;
     for (int step = 0; step < 12000; step++) {
         hw_now_ms += 20;
-        Mission_Step20ms(&g_mission, hw_now_ms);
-        assert(g_mission.state != MISSION_FAULT);
-        if (g_mission.state == MISSION_RUNNING) {
-            step_plant();
-        }
-        if (g_mission.state == MISSION_DONE) {
-            break;
-        }
+        Mission_Step20ms(hw_now_ms);
+        assert(Mission_CurState != MISSION_FAULT);
+        if (Mission_CurState == MISSION_RUNNING) step_plant();
+        if (Mission_CurState == MISSION_DONE) break;
     }
-    assert(g_mission.state == MISSION_DONE && hw_lidar_on && hw_lidar_stopped && hw_motors_on);
-    assert(g_mission.obs_cnt == 2 && g_mission.obs_grids[0] == 9 && g_mission.obs_grids[1] == 17);
+    assert(Mission_CurState == MISSION_DONE && hw_lidar_on && hw_lidar_stopped && hw_motors_on);
+    assert(Mission_ObsCnt == 2 && Mission_ObsGrids[0] == 9 && Mission_ObsGrids[1] == 17);
     assert(strcmp(hw_t0, "t0.txt=\"452+321+\\r254+312\"") == 0);
     assert(strcmp(hw_t1, "t1.txt=\"GRAB:6/6\\rPLACE:6/6\"") == 0);
     assert(hypotf(p_x - ZONE2_PARK_X, p_y - ZONE2_PARK_Y) < 5.0f);
     assert(fabsf(p_yaw - ZONE2_PARK_YAW) < 1.2f);
 }
 
-static void test_sequential_script_api(void)
+static void test_sequential(void)
 {
     reset_sim();
     hw_seq_mode = true;
     hw_start_btn = true;
 
-    Mission_Init(&g_mission, NULL);
-    assert(Mission_WaitStartAndAlign(&g_mission));
-    assert(Mission_ScanAndPlan(&g_mission));
+    Mission_Init(NULL);
+    assert(Mission_WaitStartAndAlign());
+    assert(Mission_ScanAndPlan());
 
-    assert(Mission_DriveToStage(&g_mission, STAGE_QRCODE));
-    assert(Task_ParseStr("452+321+254+312", &g_mission.task));
-    assert(Mission_DriveToStage(&g_mission, STAGE_RAW_1));   Task_AddGrab(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_PROC_1));  Task_AddPlace(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_SAVE_1));  Task_AddPlace(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_RAW_2));   Task_AddGrab(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_PROC_2));  Task_AddPlace(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_SAVE_2));  Task_AddPlace(&g_mission.task, true);
-    assert(Mission_DriveToStage(&g_mission, STAGE_GO_HOME));
+    assert(Mission_DriveToStage(STAGE_QRCODE)); assert(Task_ParseStr("452+321+254+312"));
+    assert(Mission_DriveToStage(STAGE_RAW_1));  Task_AddGrab(true);
+    assert(Mission_DriveToStage(STAGE_PROC_1)); Task_AddPlace(true);
+    assert(Mission_DriveToStage(STAGE_SAVE_1)); Task_AddPlace(true);
+    assert(Mission_DriveToStage(STAGE_RAW_2));  Task_AddGrab(true);
+    assert(Mission_DriveToStage(STAGE_PROC_2)); Task_AddPlace(true);
+    assert(Mission_DriveToStage(STAGE_SAVE_2)); Task_AddPlace(true);
+    assert(Mission_DriveToStage(STAGE_GO_HOME));
 
-    assert(g_mission.state == MISSION_DONE);
-    assert(g_mission.obs_cnt == 2 && g_mission.obs_grids[0] == 9 && g_mission.obs_grids[1] == 17);
+    assert(Mission_CurState == MISSION_DONE);
+    assert(Mission_ObsCnt == 2 && Mission_ObsGrids[0] == 9 && Mission_ObsGrids[1] == 17);
     assert(hypotf(p_x - ZONE2_PARK_X, p_y - ZONE2_PARK_Y) < 5.0f);
     assert(fabsf(p_yaw - ZONE2_PARK_YAW) < 1.2f);
 }
 
 int main(void)
 {
-    test_nonblocking_step_api();
-    test_sequential_script_api();
+    test_nonblocking();
+    test_sequential();
     printf("PASS test_mission_runner_e2e (START_YAW=%d): Both non-blocking Mission_Step20ms and sequential Mission_DriveToStage completed cleanly.\n",
            (int)START_YAW_DEG);
     return 0;
